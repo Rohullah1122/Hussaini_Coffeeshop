@@ -22,7 +22,7 @@ A full-stack coffee shop web app. Customers can browse the menu, order food and 
 
 ## Demo video
 
-📹 **Assignment 2:**
+📹 **Assignment 2 video:** [Watch the demo (Teams recording)](https://bowvalley-my.sharepoint.com/...)
 
 ---
 
