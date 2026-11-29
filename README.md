@@ -1,15 +1,32 @@
 # Hussaini's Coffee Shop
 
-Smart Restaurant Management System — Assignment 1 (React Frontend)
+Smart Restaurant Management System — Bow Valley College
 
-This is our coffee shop web app built with React. We split it into two parts: a main website where customers can browse the menu, order food or drinks, book tables and events, and chat with a helper bot, and an admin panel to manage orders, menu items, bookings, and reviews.
+A full-stack coffee shop web app. Customers can browse the menu, order food and drinks, book tables and events, and chat with a helper bot. Admins can manage the menu, orders, bookings, customers and reviews.
+
+| Part | Built with | Folder |
+|---|---|---|
+| Assignment 1: Customer website | React + Vite | `client/` |
+| Assignment 1: Admin website | React + Vite | `admin/` |
+| Assignment 2: Backend API | Node.js + Express | `server/` |
+| Assignment 2: Database | MySQL 8 | `database/` |
 
 ![Home page](screenshots/home.png)
 
 ## Team
 
-- **Rohullah Hussaini** — Customer website (`client/`)
-- **Mohammad Abu Hantash** — Admin website (`admin/`)
+| | Assignment 1 (React) | Assignment 2 (Backend) |
+|---|---|---|
+| **Rohullah Hussaini** | Customer website (`client/`) | Login and sessions (JWT), users, orders, reservations |
+| **Mohammad Abu Hantash** | Admin website (`admin/`) | MySQL database, admin dashboard API, menu and events |
+
+## Demo video
+
+📹 **Assignment 2:**
+
+---
+
+# Assignment 1 · React Frontend
 
 ## Customer Website (Rohullah Hussaini)
 
@@ -40,12 +57,125 @@ This is our coffee shop web app built with React. We split it into two parts: a 
 | **Menu** | **Reviews** |
 | ![Menu manager](screenshots/admin_menu.png) | ![Reviews](screenshots/admin_reviews.png) |
 
-## How to Run It
+**React concepts used:** components and props, `useState` and `useEffect` hooks, controlled forms with validation, conditional rendering, list rendering with `.map()`, and React Router for the pages.
 
-Make sure you have Node.js installed. Open two separate terminals and start both apps:
+---
 
+# Assignment 2 · Node.js Backend + MySQL
+
+A REST API built with **Node.js, Express and MySQL** that stores and manages all the shop's data: users, menu, orders, reservations, events, reviews and messages.
+
+## What the backend does
+
+| Requirement | How we did it |
+|---|---|
+| **User management** | Register, log in, view, edit and delete accounts. One `users` table with a `role` column: `customer` or `admin` |
+| **Menu management** | Admins add, edit, delete and view items, mark them sold out, and set today's special |
+| **Order management** | Customers place orders, add or remove items, change quantities, and track the status |
+| **Reservation management** | Make, view, change and cancel table bookings |
+| **Event management** | Book event packages (birthday, team meeting, workshop) with date, time, guests, menu and notes |
+| **Authentication** | Login returns a **JWT token**. Passwords are hashed with **bcrypt** |
+| **Authorization** | Customers can only see and change **their own** orders and bookings. Admin-only routes are protected |
+| **Data validation** | Required fields, valid emails, prices, quantities (1 to 50), only available menu items, valid dates and times |
+| **Reservation rules** | No past dates, only during opening hours, max 8 tables per time slot (**no double booking**), one event per day |
+| **Session management** | The token stays valid for 7 days, so users don't have to log in again |
+| **Admin dashboard API** | Orders today, weekly sales, orders per day, popular items, booking and review counts |
+| **Error handling** | Every error returns `{"error": "message"}` with the right status: 400, 401, 403, 404 or 409 |
+
+Order prices, tax and the delivery fee are always calculated by the server from the database, never taken from the browser. Saving an order uses a **transaction**: the order and all its items are saved together, or nothing is saved.
+
+## Database (MySQL)
+
+11 tables, created by `database/hussainis_coffee_mysql.sql`:
+
+| Table | Holds |
+|---|---|
+| `users` | customers and admins, hashed password, preferences |
+| `categories` | the 4 menu categories |
+| `menu_items` | name, price, ingredients, diet info, sold out, today's special |
+| `orders` | one row per order: customer, pickup or delivery, totals, status |
+| `order_items` | the items in each order |
+| `events` | event packages: price per person, min and max guests, menus |
+| `reservations` | table and event bookings |
+| `reviews` | customer reviews |
+| `contact_messages` | messages from the Contact page |
+| `cafe_settings` | shop info, tax rate, delivery fee, tables per time slot |
+| `opening_hours` | open and close times for each day |
+
+**Relationships:** all foreign keys are one-to-many (for example, one user has many orders, and one order has many order items). `order_items` is a junction table that turns the many-to-many between orders and menu items into two one-to-many relationships.
+
+Some rules are enforced by MySQL itself: only one today's special, one event per day, and no double booking by the same person (`UNIQUE` keys), plus `CHECK` rules for prices, ratings, statuses and guest counts.
+
+## API routes
+
+All routes start with `http://localhost:5000/api`. The full list with every route is in [`server/README.md`](server/README.md).
+
+| Area | Routes |
+|---|---|
+| Auth | `POST /auth/register` · `POST /auth/login` · `GET /auth/me` |
+| Menu | `GET /menu` · `GET /menu/:id` · `POST /menu` · `PUT /menu/:id` · `PATCH /menu/:id/available` · `PATCH /menu/:id/special` · `DELETE /menu/:id` |
+| Orders | `POST /orders` · `GET /orders` · `GET /orders/:id` · `PUT /orders/:id/items` · `PATCH /orders/:id/cancel` · `PATCH /orders/:id/status` |
+| Reservations | `GET /reservations/availability` · `POST /reservations` · `GET /reservations` · `GET /reservations/:id` · `PUT /reservations/:id` · `PATCH /reservations/:id/cancel` · `PATCH /reservations/:id/status` |
+| Events | `GET /events` · `POST /events` · `PUT /events/:id` · `DELETE /events/:id` |
+| Users | `GET /users` · `GET /users/:id` · `PUT /users/:id` · `DELETE /users/:id` · `PATCH /users/:id/role` |
+| Reviews, messages | `GET/POST /reviews` · `DELETE /reviews/:id` · `POST /messages` · `GET /messages` · `PATCH /messages/:id` |
+| Shop info | `GET /cafe/info` · `GET /cafe/hours` · `GET /cafe/categories` |
+| Dashboard | `GET /admin/stats` |
+
+## Testing
+
+Every route was tested in **Postman** against the MySQL database: create, read, update and delete for each part, plus the error cases (no token → 401, duplicate email → 409, double booking → 409, booking outside opening hours → 400).
+
+---
+
+# How to run it
+
+You need **Node.js** and **MySQL 8**.
+
+**1. Create the database.** Open the MySQL 8.0 Command Line Client and run (use your own path):
+```
+source C:/websites/Hussaini_Coffeeshop/database/hussainis_coffee_mysql.sql
+```
+
+**2. Start the backend:**
 ```bash
-# Terminal 1 - Customer website
+cd server
+npm install
+```
+Copy `server/.env.example` to `server/.env` and fill in your MySQL root password and a `JWT_SECRET`. Then:
+```bash
+npm run dev
+```
+The API runs on http://localhost:5000.
+
+**3. Start the websites** (one terminal each):
+```bash
+# Customer website
 cd client
 npm install
 npm run dev
+```
+```bash
+# Admin website
+cd admin
+npm install
+npm run dev
+```
+Open the address each terminal shows (for example http://localhost:5173).
+
+**Demo logins:** `admin@hussainis.com` / `admin123` (admin) · `demo@hussainis.com` / `demo123` (customer)
+
+## Project structure
+
+```
+Hussaini_Coffeeshop/
+├── client/        Assignment 1: customer website (React)
+├── admin/         Assignment 1: admin website (React)
+├── server/        Assignment 2: backend API (Node.js + Express)
+│   ├── index.js           starts Express, connects the routes, error handler
+│   ├── db.js              MySQL connection (mysql2)
+│   ├── middleware/        login checks (auth.js) and validation helpers (check.js)
+│   └── routes/            one file per part of the API
+├── database/      Assignment 2: MySQL tables and sample data
+└── screenshots/   pictures used in this README
+```
