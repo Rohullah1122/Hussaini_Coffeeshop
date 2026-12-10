@@ -99,6 +99,7 @@ Order prices, tax and the delivery fee are always calculated by the server from 
 | `reservations` | table and event bookings |
 | `reviews` | customer reviews |
 | `contact_messages` | messages from the Contact page |
+| `chatbot_answers` | the chatbot's questions, keywords and answers |
 | `cafe_settings` | shop info, tax rate, delivery fee, tables per time slot |
 | `opening_hours` | open and close times for each day |
 
@@ -121,6 +122,7 @@ All routes start with `http://localhost:5000/api`. The full list with every rout
 | Reviews, messages | `GET/POST /reviews` · `DELETE /reviews/:id` · `POST /messages` · `GET /messages` · `PATCH /messages/:id` · `DELETE /messages/:id` |
 | Shop info | `GET /cafe/info` · `GET /cafe/hours` · `GET /cafe/categories` |
 | Dashboard | `GET /admin/stats` |
+| Chatbot | `GET /chat/questions` · `POST /chat` |
 
 ## Testing
 
@@ -142,7 +144,7 @@ The two React websites no longer save data in the browser. Every page now reads 
 | **Events** | `GET /events`, `POST /reservations` |
 | **My account** | `GET /orders`, `GET /reservations`, cancel or change a booking, save preferences with `PUT /users/:id` |
 | **Reviews** | Under each delivered order in My Account, customers pick 1–5 stars and write a comment: `POST /reviews`. The admin's sentiment analysis and dashboard use these |
-| **AI assistant (chatbot)** | Answers from live data: today's special is whatever the admin marked, vegetarian, vegan and gluten-free answers list the matching items from the menu, and "what did I order last time?" uses the customer's orders from the API |
+| **AI assistant (chatbot)** | The questions and answers are stored in the `chatbot_answers` table. React sends the question to `POST /chat`; the server finds the row whose keywords match and fills in the `{words}` from the database: `{special}` is the item the admin starred, `{vegetarian}` and `{glutenfree}` list matching menu items, and `{lastorder}` uses the customer's last order (from their login token). The quick question buttons come from `GET /chat/questions` |
 | **Contact** | `POST /messages` saves the customer's message |
 | **Admin → Events** | Add, edit and delete event packages (name, price per person, guest range, menu choices): `POST/PUT/DELETE /events`. A package with bookings can't be deleted |
 | **Admin → Messages** | `GET /messages` lists them newest first with an unread badge in the sidebar, `PATCH /messages/:id` marks read or unread, `DELETE /messages/:id` deletes, and Reply opens your email app |

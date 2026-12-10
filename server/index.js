@@ -12,6 +12,7 @@ import userroutes from "./routes/users.js";
 import reviewroutes from "./routes/reviews.js";
 import messageroutes from "./routes/messages.js";
 import adminroutes from "./routes/admin.js";
+import chatroutes from "./routes/chat.js";
 
 // check that the JWT secret is set, otherwise the server won't work JWT (JSON Web Token) is used to sign and verify the login token that the server gives to the client when an admin logs in. The client sends it back with every request, so the server knows who is logged in. If you don't set a secret, anyone could make up a token and log in as any admin.
 if (!process.env.JWT_SECRET) {
@@ -36,6 +37,7 @@ app.use("/api/users",userroutes);
 app.use("/api/reviews",reviewroutes);
 app.use("/api/messages",messageroutes);
 app.use("/api/admin",adminroutes);
+app.use("/api/chat",chatroutes);
 
 
 // a URL that doesn't exist

@@ -18,7 +18,7 @@ USE hussainis_coffee;
 -- start fresh. foreign key checks off so the order of the drops doesn't matter
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS order_items, orders, reservations, reviews, contact_messages,
-    menu_items, categories, events, opening_hours, cafe_settings, users;
+    menu_items, categories, events, opening_hours, cafe_settings, users, chatbot_answers;
 SET FOREIGN_KEY_CHECKS = 1;
 
 
@@ -176,6 +176,15 @@ CREATE TABLE contact_messages (
     message         TEXT NOT NULL,
     is_read         BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- chatbot questions and answers (Final Project). {words} in the answer are filled in by the server
+CREATE TABLE chatbot_answers (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    question        VARCHAR(150) NOT NULL,
+    keywords        VARCHAR(255) NOT NULL,      -- comma separated
+    answer          TEXT NOT NULL,
+    is_quick        BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- shop info: exactly one row (id is always 1)
@@ -413,6 +422,19 @@ INSERT INTO reviews (id, name, rating, comment, created_at) VALUES
     (7, 'Emma W.', 4, 'Nice avocado toast, friendly barista. Would come back.', NOW() - INTERVAL 8 DAY),
     (8, 'Chris P.', 1, 'Rude cashier and my order was wrong. Disappointed.', NOW() - INTERVAL 10 DAY);
 
+-- chatbot: checked in id order, so the more specific questions come first
+INSERT INTO chatbot_answers (id, question, keywords, answer, is_quick) VALUES
+    (1, 'What are today''s specials?', 'special,specials', 'Today''s special is {special}.', TRUE),
+    (2, 'What is the most popular dessert?', 'dessert,sweet,pastry,pastries', 'Our most popular dessert is the {dessert}.', TRUE),
+    (3, 'What vegetarian meals do you have?', 'vegetarian,veggie,meatless', 'Our vegetarian options are {vegetarian}.', TRUE),
+    (4, 'Do you have gluten-free options?', 'gluten', 'Yes. Our gluten-free options are {glutenfree}.', TRUE),
+    (5, 'What do you recommend?', 'recommend,suggest,should i get,popular,best', 'Based on {reason}, we recommend the {recommend}.', TRUE),
+    (6, 'What did I order last time?', 'last time,last order,ordered before,previous order,my order', 'Your previous order was {lastorder}.', TRUE),
+    (7, 'Do you have vegan options?', 'vegan,dairy,oat milk', 'Every drink can be made with oat milk. Our vegan options are {vegan}.', FALSE),
+    (8, 'When are you open?', 'hour,open,close,closing', 'Today ({day}) we''re open {hours}.', FALSE),
+    (9, 'Where are you?', 'where,address,location', 'We''re at 123 Main Street, Airdrie, AB.', FALSE),
+    (10, 'Hello', 'hello,hi,hey', 'Hi! I''m the Hussaini''s coffee assistant. Ask me about specials, vegetarian or gluten-free options, or your last order.', FALSE);
+
 
 -- =====================================================================
 -- 3. CHECK IT WORKED: you should see a count for every table
@@ -427,4 +449,5 @@ UNION ALL SELECT 'order_items',  COUNT(*) FROM order_items
 UNION ALL SELECT 'events',       COUNT(*) FROM events
 UNION ALL SELECT 'reservations', COUNT(*) FROM reservations
 UNION ALL SELECT 'reviews',      COUNT(*) FROM reviews
-UNION ALL SELECT 'opening_hours',COUNT(*) FROM opening_hours;
+UNION ALL SELECT 'opening_hours',COUNT(*) FROM opening_hours
+UNION ALL SELECT 'chatbot_answers',COUNT(*) FROM chatbot_answers;

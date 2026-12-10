@@ -184,7 +184,7 @@ const App = () => {
             </main>
 
             <Footer />
-            <ChatBot user={user} ALorders={ALorders} ALmenu={ALmenu} />
+            <ChatBot />
         </div>
     );
 };
