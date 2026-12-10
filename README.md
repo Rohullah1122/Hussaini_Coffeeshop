@@ -154,6 +154,15 @@ The two React websites no longer save data in the browser. Every page now reads 
 
 Only the cart stays in the browser until the order is placed. The API address is set in `client/src/js/api.js` and `admin/src/js/api.js` (default `http://localhost:5000/api`, or set `VITE_API_URL`).
 
+## Bonus: multi-language (English, French, Persian)
+
+The customer website has a language switch in the navbar: **EN · FR · فا**. The choice is remembered in the browser.
+
+- Every text on the customer pages comes from `client/src/data/lang/en.json`, `fr.json` or `fa.json` (the same keys in each file).
+- `client/src/js/lang.jsx` shares the chosen language through React Context. Each page calls `t("cart.title")` to get its text, with `{words}` filled in, e.g. `t("order.number",{id: 5})`.
+- **Persian is written right to left**: the whole page flips (`<html dir="rtl">`) and uses the Vazirmatn font. Dates follow the language too.
+- What stays in English: menu item names and descriptions and the chatbot's replies (they come from the database), and the admin website (staff only). The chatbot's quick question buttons are translated, but send the English question the database knows.
+
 ---
 
 # How to run it

@@ -3,6 +3,7 @@ import {useSearchParams} from "react-router-dom";
 import ALcategories from "../data/categories.json";
 import MenuCard from "../components/MenuCard.jsx";
 import Filters from "../components/Filters.jsx";
+import {uselang} from "../js/lang.jsx";
 import "../styles/menu.css";
 
 
@@ -11,6 +12,7 @@ import "../styles/menu.css";
 
 const Menu = ({ALmenu,addtocart,ALcart}) => {
     const [params] = useSearchParams();
+    const {t} = uselang();
     const maxprice = Math.max(3,...ALmenu.map((m) => m.price));
 
     const [filters,setfilters] = useState({
@@ -48,26 +50,26 @@ const Menu = ({ALmenu,addtocart,ALcart}) => {
     return (
         <section className="container section">
             <div className="pagehead">
-                <span className="eyebrow">Order for pickup or delivery</span>
-                <h1>Our menu</h1>
+                <span className="eyebrow">{t("menu.eyebrow")}</span>
+                <h1>{t("menu.title")}</h1>
             </div>
 
             <Filters filters={{...filters,maxprice: limit}} setfilters={setfilters} maxprice={maxprice} />
 
-            <p className="muted resultcount">{ALshown.length} {ALshown.length === 1 ? "item" : "items"}</p>
+            <p className="muted resultcount">{t(ALshown.length === 1 ? "menu.item" : "menu.items",{count: ALshown.length})}</p>
 
             {ALshown.length === 0 ?
                 <div className="empty">
-                    <h2>Nothing matches</h2>
-                    <p className="muted">Try another search or fewer filters.</p>
-                    <button className="btn" onClick={reset}>Clear filters</button>
+                    <h2>{t("menu.nothing")}</h2>
+                    <p className="muted">{t("menu.tryanother")}</p>
+                    <button className="btn" onClick={reset}>{t("menu.clear")}</button>
                 </div>
                 :
                 ALcategories
                     .filter((c) => ALshown.some((m) => m.category_id === c.id))
                     .map((c) =>
                         <div key={c.id} className="menusection">
-                            <h2>{c.name}</h2>
+                            <h2>{t("cat." + c.id)}</h2>
                             <div className="menugrid">
                                 {ALshown.filter((m) => m.category_id === c.id).map((item) =>
                                     <MenuCard key={item.id} item={item} addtocart={addtocart} incart={incartof(item.id)} />

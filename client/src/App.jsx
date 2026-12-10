@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import {Routes,Route,Link,useLocation} from "react-router-dom";
 import {loaddata,savedata} from "./js/storage.js";
 import {api,gettoken,settoken} from "./js/api.js";
+import {uselang} from "./js/lang.jsx";
 
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
@@ -34,6 +35,7 @@ const App = () => {
     const [ready,setready] = useState(!gettoken()); // false while the server checks a saved login
 
     const location = useLocation();
+    const {t} = uselang();
 
 
     // the cart stays in the browser until the order is placed
@@ -173,11 +175,11 @@ const App = () => {
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/login" element={<Login user={user} login={login} />} />
                     <Route path="/register" element={<Register user={user} register={register} />} />
-                    <Route path="/account" element={!ready ? <p className="container section muted">Loading...</p> : <Account user={user} ALmenu={ALmenu} ALevents={ALevents} ALorders={ALorders} ALreservations={ALreservations} cancelorder={cancelorder} changereservation={changereservation} cancelreservation={cancelreservation} updateuser={updateuser} addreview={addreview} logout={logout} />} />
+                    <Route path="/account" element={!ready ? <p className="container section muted">{t("common.loading")}</p> : <Account user={user} ALmenu={ALmenu} ALevents={ALevents} ALorders={ALorders} ALreservations={ALreservations} cancelorder={cancelorder} changereservation={changereservation} cancelreservation={cancelreservation} updateuser={updateuser} addreview={addreview} logout={logout} />} />
                     <Route path="*" element={
                         <section className="container empty">
-                            <h1>Page not found</h1>
-                            <Link to="/" className="btn">Back to home</Link>
+                            <h1>{t("app.notfound")}</h1>
+                            <Link to="/" className="btn">{t("app.backhome")}</Link>
                         </section>
                     } />
                 </Routes>

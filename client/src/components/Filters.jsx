@@ -1,15 +1,13 @@
 import ALcategories from "../data/categories.json";
+import {uselang} from "../js/lang.jsx";
 
 
-const ALdiets = [
-    ["is_vegetarian","Vegetarian"],
-    ["is_vegan","Vegan"],
-    ["is_gluten_free","Gluten-free"],
-    ["is_dairy_free","Dairy-free"]
-];
+// the menu_items columns. their names are in data/lang/*.json as diet.is_vegan etc.
+const ALdiets = ["is_vegetarian","is_vegan","is_gluten_free","is_dairy_free"];
 
 
 const Filters = ({filters,setfilters,maxprice}) => {
+    const {t} = uselang();
 
     const set = (key,value) => setfilters({...filters,[key]: value});
 
@@ -24,41 +22,41 @@ const Filters = ({filters,setfilters,maxprice}) => {
             <input
                 type="search"
                 className="search"
-                placeholder="Search drinks and food..."
+                placeholder={t("menu.search")}
                 value={filters.search}
                 onChange={(e) => set("search",e.target.value)}
-                aria-label="Search the menu"
+                aria-label={t("menu.searchlabel")}
             />
 
-            <div className="chips" role="group" aria-label="Category">
-                <button className={filters.category === 0 ? "chip active" : "chip"} onClick={() => set("category",0)}>All</button>
+            <div className="chips" role="group" aria-label={t("menu.category")}>
+                <button className={filters.category === 0 ? "chip active" : "chip"} onClick={() => set("category",0)}>{t("menu.all")}</button>
                 {ALcategories.map((c) =>
-                    <button key={c.id} className={filters.category === c.id ? "chip active" : "chip"} onClick={() => set("category",c.id)}>{c.name}</button>
+                    <button key={c.id} className={filters.category === c.id ? "chip active" : "chip"} onClick={() => set("category",c.id)}>{t("cat." + c.id)}</button>
                 )}
             </div>
 
             <div className="filterrow">
                 <div className="diets">
-                    {ALdiets.map(([key,label]) =>
+                    {ALdiets.map((key) =>
                         <label key={key} className="check">
                             <input type="checkbox" checked={filters.diets.includes(key)} onChange={() => togglediet(key)} />
-                            {label}
+                            {t("diet." + key)}
                         </label>
                     )}
                 </div>
 
                 <label className="pricefilter">
-                    Max price: <strong>${filters.maxprice}</strong>
+                    {t("menu.maxprice")} <strong>${filters.maxprice}</strong>
                     <input type="range" min="3" max={Math.ceil(maxprice)} step="1" value={filters.maxprice} onChange={(e) => set("maxprice",Number(e.target.value))} />
                 </label>
 
                 <label className="sortby">
-                    Sort
+                    {t("menu.sort")}
                     <select value={filters.sort} onChange={(e) => set("sort",e.target.value)}>
-                        <option value="popular">Most popular</option>
-                        <option value="low">Price: low to high</option>
-                        <option value="high">Price: high to low</option>
-                        <option value="name">Name</option>
+                        <option value="popular">{t("menu.sortpopular")}</option>
+                        <option value="low">{t("menu.sortlow")}</option>
+                        <option value="high">{t("menu.sorthigh")}</option>
+                        <option value="name">{t("menu.sortname")}</option>
                     </select>
                 </label>
             </div>

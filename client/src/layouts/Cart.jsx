@@ -3,11 +3,13 @@ import {Link,useNavigate} from "react-router-dom";
 import CartItem from "../components/CartItem.jsx";
 import cafe from "../data/cafe.json";
 import {money} from "../js/helpers.js";
+import {uselang} from "../js/lang.jsx";
 import "../styles/cart.css";
 
 
 const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
     const navigate = useNavigate();
+    const {t} = uselang();
 
     const [form,setform] = useState({
         customer_name: user ? user.full_name : "",
@@ -34,9 +36,9 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
         e.preventDefault();
 
         const ALerrors = {};
-        if (form.customer_name.trim().length < 2) ALerrors.customer_name = "Please enter your name.";
-        if (!/^[0-9()+\-\s]{10,}$/.test(form.phone.trim())) ALerrors.phone = "Please enter a valid phone number.";
-        if (form.order_type === "delivery" && form.address.trim().length < 6) ALerrors.address = "Please enter your delivery address.";
+        if (form.customer_name.trim().length < 2) ALerrors.customer_name = t("err.name");
+        if (!/^[0-9()+\-\s]{10,}$/.test(form.phone.trim())) ALerrors.phone = t("err.phone");
+        if (form.order_type === "delivery" && form.address.trim().length < 6) ALerrors.address = t("cart.err.address");
 
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
@@ -63,9 +65,9 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
     if (!ALcart.length) {
         return (
             <section className="container section empty">
-                <h1>Your cart is empty</h1>
-                <p className="muted">Pick a coffee and something sweet to go with it.</p>
-                <Link to="/menu" className="btn">Browse the menu</Link>
+                <h1>{t("cart.empty")}</h1>
+                <p className="muted">{t("cart.emptyp")}</p>
+                <Link to="/menu" className="btn">{t("cart.browse")}</Link>
             </section>
         );
     }
@@ -74,8 +76,8 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
     return (
         <section className="container section">
             <div className="pagehead">
-                <span className="eyebrow">Checkout</span>
-                <h1>Your cart</h1>
+                <span className="eyebrow">{t("cart.checkout")}</span>
+                <h1>{t("cart.title")}</h1>
             </div>
 
             <div className="cartgrid">
@@ -83,59 +85,60 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
                     {ALcart.map((item) =>
                         <CartItem key={item.id} item={item} changeqty={changeqty} removefromcart={removefromcart} />
                     )}
-                    <Link to="/menu" className="linkbtn">+ Add more items</Link>
+                    <Link to="/menu" className="linkbtn">{t("cart.addmore")}</Link>
                 </div>
 
                 <form className="card checkout" onSubmit={checkout} noValidate>
-                    <h2>Pickup or delivery?</h2>
+                    <h2>{t("cart.how")}</h2>
                     <div className="toggle">
-                        {["pickup","delivery"].map((t) =>
-                            <label key={t} className={form.order_type === t ? "active" : ""}>
-                                <input type="radio" name="order_type" value={t} checked={form.order_type === t}
+                        {["pickup","delivery"].map((type) =>
+                            <label key={type} className={form.order_type === type ? "active" : ""}>
+                                <input type="radio" name="order_type" value={type} checked={form.order_type === type}
                                     onChange={(e) => setform({...form,order_type: e.target.value,payment: e.target.value === "pickup" ? "Pay at pickup" : "Pay online (simulated)"})} />
-                                {t === "pickup" ? "Pickup · 10–15 min" : "Delivery · 30–40 min"}
+                                {t("cart." + type)}
                             </label>
                         )}
                     </div>
 
-                    <label className="field">Name
+                    <label className="field">{t("form.name")}
                         <input value={form.customer_name} onChange={set("customer_name")} autoComplete="name" />
                         {errors.customer_name && <span className="error">{errors.customer_name}</span>}
                     </label>
 
-                    <label className="field">Phone
+                    <label className="field">{t("form.phone")}
                         <input value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="403-555-0100" />
                         {errors.phone && <span className="error">{errors.phone}</span>}
                     </label>
 
                     {form.order_type === "delivery" &&
-                        <label className="field">Delivery address
+                        <label className="field">{t("cart.address")}
                             <input value={form.address} onChange={set("address")} autoComplete="street-address" />
                             {errors.address && <span className="error">{errors.address}</span>}
                         </label>
                     }
 
-                    <label className="field">Payment
+                    <label className="field">{t("cart.payment")}
                         <select value={form.payment} onChange={set("payment")}>
-                            {form.order_type === "pickup" && <option>Pay at pickup</option>}
-                            <option>Pay online (simulated)</option>
+                            {/* the value saved in the database stays in English, only the label is translated */}
+                            {form.order_type === "pickup" && <option value="Pay at pickup">{t("pay.Pay at pickup")}</option>}
+                            <option value="Pay online (simulated)">{t("pay.Pay online (simulated)")}</option>
                         </select>
                     </label>
 
-                    <label className="field">Notes (optional)
-                        <textarea rows="2" value={form.notes} onChange={set("notes")} placeholder="Extra hot, no sugar..." />
+                    <label className="field">{t("form.notes")}
+                        <textarea rows="2" value={form.notes} onChange={set("notes")} placeholder={t("cart.notesph")} />
                     </label>
 
                     <div className="totals">
-                        <p><span>Subtotal</span><span>{money(subtotal)}</span></p>
-                        <p><span>GST (5%)</span><span>{money(tax)}</span></p>
-                        {form.order_type === "delivery" && <p><span>Delivery</span><span>{money(delivery)}</span></p>}
-                        <p className="grand"><span>Total</span><span>{money(total)}</span></p>
+                        <p><span>{t("cart.subtotal")}</span><span>{money(subtotal)}</span></p>
+                        <p><span>{t("cart.gst5")}</span><span>{money(tax)}</span></p>
+                        {form.order_type === "delivery" && <p><span>{t("cart.deliveryfee")}</span><span>{money(delivery)}</span></p>}
+                        <p className="grand"><span>{t("cart.total")}</span><span>{money(total)}</span></p>
                     </div>
 
                     {errors.server && <p className="error">{errors.server}</p>}
-                    <button className="btn full" disabled={sending}>{sending ? "Placing order..." : "Place order · " + money(total)}</button>
-                    {!user && <p className="muted small">Ordering as a guest. <Link to="/login">Log in</Link> to see it in your account later.</p>}
+                    <button className="btn full" disabled={sending}>{sending ? t("cart.placing") : t("cart.place",{total: money(total)})}</button>
+                    {!user && <p className="muted small">{t("cart.guest")} <Link to="/login">{t("nav.login")}</Link> {t("cart.guest2")}</p>}
                 </form>
             </div>
         </section>

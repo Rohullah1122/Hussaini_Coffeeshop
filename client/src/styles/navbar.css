@@ -28,6 +28,11 @@
 
 .navright { display: flex; align-items: center; gap: 14px; }
 
+/* language switch: EN / FR / فا */
+.langswitch { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.langswitch button { background: none; border: 0; padding: 5px 9px; font-family: var(--body); font-size: 12px; font-weight: 700; color: var(--mocha); cursor: pointer; }
+.langswitch button.active { background: var(--espresso); color: var(--cream); }
+
 .carticon { position: relative; display: flex; color: var(--espresso); padding: 8px; }
 .cartbadge {
     position: absolute;
@@ -73,4 +78,12 @@
     .navlinks.open { display: flex; }
     .navlinks a { padding: 12px 0; border-bottom: 1px solid var(--line); }
     .navlinks a.active { color: var(--caramel-dark); border-color: var(--line); }
+}
+
+/* small phones: keep the language switch, make room for it */
+@media (max-width: 520px) {
+    .navinner { gap: 10px; padding: 12px 16px; }
+    .navright { gap: 8px; }
+    .langswitch button { padding: 4px 6px; }
+    .logo > span:last-child { display: none; }
 }

@@ -50,8 +50,9 @@ export const adddays = (date,days) => {
 };
 
 
-export const prettydate = (date) =>
-    new Date(date + "T12:00:00").toLocaleDateString("en-CA",{weekday: "short",month: "short",day: "numeric",year: "numeric"});
+// the locale comes from the language the customer picked (en-CA, fr-CA, fa-IR)
+export const prettydate = (date,locale = "en-CA") =>
+    new Date(date + "T12:00:00").toLocaleDateString(locale,{weekday: "short",month: "short",day: "numeric",year: "numeric"});
 
 
 export const prettytime = (time) => {

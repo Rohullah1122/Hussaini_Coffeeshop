@@ -3,10 +3,12 @@ import {Link} from "react-router-dom";
 import cafe from "../data/cafe.json";
 import {api} from "../js/api.js";
 import {adddays,hoursfor,prettydate,prettytime,timeslots,today} from "../js/helpers.js";
+import {uselang} from "../js/lang.jsx";
 import "../styles/reservation.css";
 
 
 const Reservation = ({user,addreservation}) => {
+    const {t,locale} = uselang();
     const [form,setform] = useState({
         full_name: user ? user.full_name : "",
         email: user ? user.email : "",
@@ -30,11 +32,11 @@ const Reservation = ({user,addreservation}) => {
 
     const now = new Date();
     const nowtime = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-    const ALslots = timeslots(form.reservation_date).filter((t) => form.reservation_date !== today() || t > nowtime);
+    const ALslots = timeslots(form.reservation_date).filter((slot) => form.reservation_date !== today() || slot > nowtime);
 
     useEffect(() => {
         const ALtimes = timeslots(form.reservation_date);
-        Promise.all(ALtimes.map((t) => api(`/reservations/availability?date=${form.reservation_date}&time=${t}`)))
+        Promise.all(ALtimes.map((slot) => api(`/reservations/availability?date=${form.reservation_date}&time=${slot}`)))
             .then((ALrows) => setfree(Object.fromEntries(ALrows.map((r) => [r.time,r.tablesleft]))))
             .catch(() => setfree({}));
     },[form.reservation_date]);
@@ -46,15 +48,15 @@ const Reservation = ({user,addreservation}) => {
         const ALerrors = {};
         const guests = Number(form.guests);
 
-        if (form.full_name.trim().length < 2) ALerrors.full_name = "Please enter your name.";
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) ALerrors.email = "Please enter a valid email.";
-        if (!/^[0-9()+\-\s]{10,}$/.test(form.phone.trim())) ALerrors.phone = "Please enter a valid phone number.";
-        if (!form.reservation_date || form.reservation_date < today()) ALerrors.reservation_date = "Please pick today or a later date.";
-        else if (!hoursfor(form.reservation_date)) ALerrors.reservation_date = "We're closed that day.";
-        if (!form.reservation_time) ALerrors.reservation_time = "Please pick a time.";
-        else if (!ALslots.includes(form.reservation_time)) ALerrors.reservation_time = "That time is outside our opening hours.";
-        else if (tablesleft(form.reservation_time) < 1) ALerrors.reservation_time = "Sorry, every table is booked at that time. Please pick another time.";
-        if (!guests || guests < 1 || guests > cafe.max_table_guests) ALerrors.guests = "Tables are for 1 to " + cafe.max_table_guests + " guests. For bigger groups, book an event.";
+        if (form.full_name.trim().length < 2) ALerrors.full_name = t("err.name");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) ALerrors.email = t("err.email");
+        if (!/^[0-9()+\-\s]{10,}$/.test(form.phone.trim())) ALerrors.phone = t("err.phone");
+        if (!form.reservation_date || form.reservation_date < today()) ALerrors.reservation_date = t("err.date");
+        else if (!hoursfor(form.reservation_date)) ALerrors.reservation_date = t("err.closed");
+        if (!form.reservation_time) ALerrors.reservation_time = t("res.err.time");
+        else if (!ALslots.includes(form.reservation_time)) ALerrors.reservation_time = t("res.err.outside");
+        else if (tablesleft(form.reservation_time) < 1) ALerrors.reservation_time = t("res.err.full");
+        if (!guests || guests < 1 || guests > cafe.max_table_guests) ALerrors.guests = t("res.err.guests",{max: cafe.max_table_guests});
 
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
@@ -84,15 +86,15 @@ const Reservation = ({user,addreservation}) => {
             <section className="container section narrow">
                 <div className="card confirm">
                     <div className="checkmark" aria-hidden="true">✓</div>
-                    <span className="eyebrow">Reservation #{booked.id}</span>
-                    <h1>Your table request is in!</h1>
+                    <span className="eyebrow">{t("res.number",{id: booked.id})}</span>
+                    <h1>{t("res.done")}</h1>
                     <p className="muted">
-                        {booked.guests} {booked.guests === 1 ? "guest" : "guests"} · {prettydate(booked.reservation_date)} at {prettytime(booked.reservation_time)}.
-                        We'll confirm it shortly. A confirmation was sent to {booked.email} (simulated).
+                        {t("res.summary",{guests: t(booked.guests === 1 ? "res.guest" : "res.guests",{count: booked.guests}),date: prettydate(booked.reservation_date,locale),time: prettytime(booked.reservation_time)})}{" "}
+                        {t("res.confirmnote",{email: booked.email})}
                     </p>
                     <div className="buttons center">
-                        <button className="btn outline" onClick={() => setbooked(null)}>Book another</button>
-                        <Link to="/account" className="btn">See my reservations</Link>
+                        <button className="btn outline" onClick={() => setbooked(null)}>{t("res.another")}</button>
+                        <Link to="/account" className="btn">{t("res.mine")}</Link>
                     </div>
                 </div>
             </section>
@@ -103,38 +105,38 @@ const Reservation = ({user,addreservation}) => {
     return (
         <section className="container section">
             <div className="pagehead">
-                <span className="eyebrow">Reservations</span>
-                <h1>Book a table</h1>
-                <p className="muted">Tables for 1 to {cafe.max_table_guests} guests. Bigger group? <Link to="/events">Book an event</Link>.</p>
+                <span className="eyebrow">{t("nav.reservations")}</span>
+                <h1>{t("common.booktable")}</h1>
+                <p className="muted">{t("res.intro",{max: cafe.max_table_guests})} <Link to="/events">{t("res.bookevent")}</Link></p>
             </div>
 
             <form className="card bookform" onSubmit={book} noValidate>
                 <div className="formgrid">
-                    <label className="field">Date
+                    <label className="field">{t("form.date")}
                         <input type="date" min={today()} max={adddays(today(),60)} value={form.reservation_date}
                             onChange={(e) => setform({...form,reservation_date: e.target.value,reservation_time: ""})} />
                         {errors.reservation_date && <span className="error">{errors.reservation_date}</span>}
                     </label>
 
-                    <label className="field">Guests
+                    <label className="field">{t("form.guests")}
                         <input type="number" min="1" max={cafe.max_table_guests} value={form.guests} onChange={set("guests")} />
                         {errors.guests && <span className="error">{errors.guests}</span>}
                     </label>
                 </div>
 
                 <fieldset className="field slots">
-                    <legend>Time</legend>
-                    {ALslots.length === 0 && <p className="muted">No times left on this day. Please pick another date.</p>}
+                    <legend>{t("form.time")}</legend>
+                    {ALslots.length === 0 && <p className="muted">{t("res.notimes")}</p>}
                     <div className="slotgrid">
-                        {ALslots.map((t) => {
-                            const left = tablesleft(t);
+                        {ALslots.map((slot) => {
+                            const left = tablesleft(slot);
                             return (
-                                <button type="button" key={t} disabled={left < 1}
-                                    className={form.reservation_time === t ? "slot active" : "slot"}
-                                    onClick={() => setform({...form,reservation_time: t})}
-                                    aria-pressed={form.reservation_time === t}>
-                                    {prettytime(t)}
-                                    {left < 1 && <small>Full</small>}
+                                <button type="button" key={slot} disabled={left < 1}
+                                    className={form.reservation_time === slot ? "slot active" : "slot"}
+                                    onClick={() => setform({...form,reservation_time: slot})}
+                                    aria-pressed={form.reservation_time === slot}>
+                                    {prettytime(slot)}
+                                    {left < 1 && <small>{t("res.fullslot")}</small>}
                                 </button>
                             );
                         })}
@@ -143,25 +145,25 @@ const Reservation = ({user,addreservation}) => {
                 </fieldset>
 
                 <div className="formgrid">
-                    <label className="field">Name
+                    <label className="field">{t("form.name")}
                         <input value={form.full_name} onChange={set("full_name")} autoComplete="name" />
                         {errors.full_name && <span className="error">{errors.full_name}</span>}
                     </label>
-                    <label className="field">Email
+                    <label className="field">{t("form.email")}
                         <input type="email" value={form.email} onChange={set("email")} autoComplete="email" />
                         {errors.email && <span className="error">{errors.email}</span>}
                     </label>
-                    <label className="field">Phone
+                    <label className="field">{t("form.phone")}
                         <input value={form.phone} onChange={set("phone")} autoComplete="tel" />
                         {errors.phone && <span className="error">{errors.phone}</span>}
                     </label>
                 </div>
 
-                <label className="field">Notes (optional)
-                    <textarea rows="2" value={form.notes} onChange={set("notes")} placeholder="Window seat, high chair, allergies..." />
+                <label className="field">{t("form.notes")}
+                    <textarea rows="2" value={form.notes} onChange={set("notes")} placeholder={t("res.notesph")} />
                 </label>
 
-                <button className="btn" disabled={sending}>{sending ? "Sending..." : "Request table"}</button>
+                <button className="btn" disabled={sending}>{sending ? t("common.sending") : t("res.request")}</button>
             </form>
         </section>
     );

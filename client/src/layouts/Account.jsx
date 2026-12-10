@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Link,Navigate} from "react-router-dom";
 import cafe from "../data/cafe.json";
 import {money,prettydate,prettytime,steplabel,timeslots,today} from "../js/helpers.js";
+import {uselang} from "../js/lang.jsx";
 import "../styles/account.css";
 
 // edit a booking form
@@ -12,6 +13,7 @@ const EditBooking = ({booking,ALevents,changereservation,close}) => {
         guests: booking.guests
     });
     const [error,seterror] = useState("");
+    const {t} = uselang();
 
     const ALslots = timeslots(form.reservation_date);
     const event = ALevents.find((e) => e.id === booking.event_id);
@@ -24,9 +26,9 @@ const EditBooking = ({booking,ALevents,changereservation,close}) => {
         const min = event ? event.min_guests : 1;
         const max = event ? event.max_guests : cafe.max_table_guests;
 
-        if (form.reservation_date < today()) return seterror("Please pick today or a later date.");
-        if (!ALslots.includes(form.reservation_time)) return seterror("Please pick a time when we're open.");
-        if (guests < min || guests > max) return seterror("Guests must be between " + min + " and " + max + ".");
+        if (form.reservation_date < today()) return seterror(t("err.date"));
+        if (!ALslots.includes(form.reservation_time)) return seterror(t("acc.err.time"));
+        if (guests < min || guests > max) return seterror(t("acc.err.guests",{min,max}));
 
         // the server checks free tables and the event room again
         try {
@@ -40,14 +42,14 @@ const EditBooking = ({booking,ALevents,changereservation,close}) => {
 //returning booking form with date, time and guests fields, and save/cancel buttons
     return (
         <form className="editbooking" onSubmit={save} noValidate>
-            <input type="date" min={today()} value={form.reservation_date} onChange={(e) => setform({...form,reservation_date: e.target.value})} aria-label="Date" />
-            <select value={form.reservation_time} onChange={(e) => setform({...form,reservation_time: e.target.value})} aria-label="Time">
-                <option value="">Time</option>
-                {ALslots.map((t) => <option key={t} value={t}>{prettytime(t)}</option>)}
+            <input type="date" min={today()} value={form.reservation_date} onChange={(e) => setform({...form,reservation_date: e.target.value})} aria-label={t("form.date")} />
+            <select value={form.reservation_time} onChange={(e) => setform({...form,reservation_time: e.target.value})} aria-label={t("form.time")}>
+                <option value="">{t("form.time")}</option>
+                {ALslots.map((slot) => <option key={slot} value={slot}>{prettytime(slot)}</option>)}
             </select>
-            <input type="number" value={form.guests} onChange={(e) => setform({...form,guests: e.target.value})} aria-label="Guests" />
-            <button className="btn small">Save</button>
-            <button type="button" className="btn small outline" onClick={close}>Cancel</button>
+            <input type="number" value={form.guests} onChange={(e) => setform({...form,guests: e.target.value})} aria-label={t("form.guests")} />
+            <button className="btn small">{t("acc.save")}</button>
+            <button type="button" className="btn small outline" onClick={close}>{t("common.cancel")}</button>
             {error && <p className="error">{error}</p>}
         </form>
     );
@@ -59,10 +61,11 @@ const ReviewForm = ({addreview,done,close}) => {
     const [rating,setrating] = useState(5);
     const [comment,setcomment] = useState("");
     const [error,seterror] = useState("");
+    const {t} = uselang();
 
     const send = async (e) => {
         e.preventDefault();
-        if (comment.trim().length < 5) return seterror("Please write a short comment.");
+        if (comment.trim().length < 5) return seterror(t("acc.err.comment"));
         try {
             await addreview(rating,comment.trim());
             done();
@@ -73,16 +76,16 @@ const ReviewForm = ({addreview,done,close}) => {
 
     return (
         <form className="reviewform" onSubmit={send} noValidate>
-            <div className="starpicker" role="radiogroup" aria-label="Rating">
+            <div className="starpicker" role="radiogroup" aria-label={t("acc.rating")}>
                 {[1,2,3,4,5].map((n) =>
-                    <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={n + " stars"}
+                    <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={t("acc.stars",{count: n})}
                         className={n <= rating ? "star on" : "star"} onClick={() => setrating(n)}>★</button>
                 )}
             </div>
-            <textarea rows="2" value={comment} onChange={(e) => setcomment(e.target.value)} placeholder="How was your order?" aria-label="Comment" />
+            <textarea rows="2" value={comment} onChange={(e) => setcomment(e.target.value)} placeholder={t("acc.reviewph")} aria-label={t("acc.reviewph")} />
             <div className="buttons">
-                <button className="btn small">Send review</button>
-                <button type="button" className="btn small outline" onClick={close}>Cancel</button>
+                <button className="btn small">{t("acc.sendreview")}</button>
+                <button type="button" className="btn small outline" onClick={close}>{t("common.cancel")}</button>
             </div>
             {error && <p className="error">{error}</p>}
         </form>
@@ -99,6 +102,7 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
     const [problem,setproblem] = useState("");
     const [reviewing,setreviewing] = useState(null); // order id with the review form open
     const [reviewed,setreviewed] = useState([]); // orders reviewed on this visit
+    const {t,locale} = uselang();
 
 
     if (!user) return <Navigate to="/login" replace />;
@@ -128,44 +132,44 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
         <section className="container section">
             <div className="accounthead">
                 <div>
-                    <span className="eyebrow">My account</span>
-                    <h1>Hi, {user.full_name.split(" ")[0]}!</h1>
+                    <span className="eyebrow">{t("footer.account")}</span>
+                    <h1>{t("acc.hi",{name: user.full_name.split(" ")[0]})}</h1>
                     <p className="muted">{user.email}</p>
                 </div>
-                <button className="btn outline" onClick={logout}>Log out</button>
+                <button className="btn outline" onClick={logout}>{t("acc.logout")}</button>
             </div>
 
             {problem && <p className="error">{problem}</p>}
 
             <div className="tabs" role="tablist">
-                {[["orders","My orders (" + ALmyorders.length + ")"],["bookings","My reservations (" + ALmybookings.length + ")"],["preferences","Preferences"]].map(([key,label]) =>
+                {[["orders",t("acc.orders",{count: ALmyorders.length})],["bookings",t("acc.bookings",{count: ALmybookings.length})],["preferences",t("acc.prefs")]].map(([key,label]) =>
                     <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "tab active" : "tab"} onClick={() => settab(key)}>{label}</button>
                 )}
             </div>
 
             {tab === "orders" &&
                 <div className="list">
-                    {ALmyorders.length === 0 && <div className="card empty"><p className="muted">No orders yet.</p><Link to="/menu" className="btn">Order now</Link></div>}
+                    {ALmyorders.length === 0 && <div className="card empty"><p className="muted">{t("acc.noorders")}</p><Link to="/menu" className="btn">{t("common.ordernow")}</Link></div>}
                     {ALmyorders.map((o) => {
                         const status = o.status;
                         return (
                             <article key={o.id} className="card row">
                                 <div>
-                                    <h3>Order #{o.id} <span className={"status " + status.replace(/ /g,"")}>{steplabel(status,o.order_type)}</span></h3>
-                                    <p className="muted">{new Date(o.created_at).toLocaleString("en-CA",{dateStyle: "medium",timeStyle: "short"})} · {o.order_type}</p>
+                                    <h3>{t("order.number",{id: o.id})} <span className={"status " + status.replace(/ /g,"")}>{t("status." + steplabel(status,o.order_type))}</span></h3>
+                                    <p className="muted">{new Date(o.created_at).toLocaleString(locale,{dateStyle: "medium",timeStyle: "short"})} · {t("type." + o.order_type)}</p>
                                     <p>{o.items.map((i) => i.quantity + " × " + i.item_name).join(", ")}</p>
                                     {reviewing === o.id &&
                                         <ReviewForm addreview={addreview} close={() => setreviewing(null)}
                                             done={() => { setreviewed([...reviewed,o.id]); setreviewing(null); }} />
                                     }
-                                    {reviewed.includes(o.id) && <p className="success">Thanks for your review!</p>}
+                                    {reviewed.includes(o.id) && <p className="success">{t("acc.thanks")}</p>}
                                 </div>
                                 <div className="rowside">
                                     <strong>{money(o.total)}</strong>
-                                    <Link to={"/order/" + o.id} className="linkbtn">Track</Link>
-                                    {status === "pending" && <button className="linkbtn danger" onClick={() => tryit(() => cancelorder(o.id))}>Cancel</button>}
+                                    <Link to={"/order/" + o.id} className="linkbtn">{t("acc.track")}</Link>
+                                    {status === "pending" && <button className="linkbtn danger" onClick={() => tryit(() => cancelorder(o.id))}>{t("common.cancel")}</button>}
                                     {status === "delivered" && reviewing !== o.id && !reviewed.includes(o.id) &&
-                                        <button className="linkbtn" onClick={() => setreviewing(o.id)}>Leave a review</button>
+                                        <button className="linkbtn" onClick={() => setreviewing(o.id)}>{t("acc.review")}</button>
                                     }
                                 </div>
                             </article>
@@ -178,8 +182,8 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
                 <div className="list">
                     {ALmybookings.length === 0 &&
                         <div className="card empty">
-                            <p className="muted">No reservations yet.</p>
-                            <div className="buttons center"><Link to="/reservation" className="btn">Book a table</Link><Link to="/events" className="btn outline">Plan an event</Link></div>
+                            <p className="muted">{t("acc.nobookings")}</p>
+                            <div className="buttons center"><Link to="/reservation" className="btn">{t("common.booktable")}</Link><Link to="/events" className="btn outline">{t("common.planevent")}</Link></div>
                         </div>
                     }
                     {ALmybookings.map((r) => {
@@ -187,8 +191,8 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
                         return (
                             <article key={r.id} className="card row">
                                 <div>
-                                    <h3>{r.booking_type === "event" ? r.event_type : "Table"} <span className={"status " + r.status}>{r.status}</span></h3>
-                                    <p className="muted">{prettydate(r.reservation_date)} at {prettytime(r.reservation_time)} · {r.guests} guests{r.menu ? " · " + r.menu : ""}</p>
+                                    <h3>{r.booking_type === "event" ? r.event_type : t("acc.table")} <span className={"status " + r.status}>{t("status." + r.status)}</span></h3>
+                                    <p className="muted">{t("acc.bookline",{date: prettydate(r.reservation_date,locale),time: prettytime(r.reservation_time),guests: r.guests})}{r.menu ? " · " + r.menu : ""}</p>
                                     {editing === r.id &&
                                         <EditBooking booking={r} ALevents={ALevents} changereservation={changereservation} close={() => setediting(null)} />
                                     }
@@ -196,8 +200,8 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
                                 {!past && r.status !== "cancelled" && editing !== r.id &&
                                     <div className="rowside">
                                         {r.estimated_total && <strong>{money(r.estimated_total)}</strong>}
-                                        <button className="linkbtn" onClick={() => setediting(r.id)}>Change</button>
-                                        <button className="linkbtn danger" onClick={() => tryit(() => cancelreservation(r.id))}>Cancel</button>
+                                        <button className="linkbtn" onClick={() => setediting(r.id)}>{t("acc.change")}</button>
+                                        <button className="linkbtn danger" onClick={() => tryit(() => cancelreservation(r.id))}>{t("common.cancel")}</button>
                                     </div>
                                 }
                             </article>
@@ -208,19 +212,19 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
 
             {tab === "preferences" &&
                 <form className="card prefs" onSubmit={savepreferences}>
-                    <label className="field">Favorite drink
+                    <label className="field">{t("acc.favorite")}
                         <select value={prefs.favorite} onChange={(e) => setprefs({...prefs,favorite: e.target.value})}>
-                            <option value="">No favorite yet</option>
+                            <option value="">{t("acc.nofavorite")}</option>
                             {ALmenu.filter((m) => m.category_id === 1).map((m) => <option key={m.id}>{m.name}</option>)}
                         </select>
                     </label>
-                    <label className="field">Milk
+                    <label className="field">{t("acc.milk")}
                         <select value={prefs.milk} onChange={(e) => setprefs({...prefs,milk: e.target.value})}>
-                            {["Regular milk","Oat milk","Almond milk","Soy milk","No milk"].map((m) => <option key={m}>{m}</option>)}
+                            {["Regular milk","Oat milk","Almond milk","Soy milk","No milk"].map((m) => <option key={m} value={m}>{t("milk." + m)}</option>)}
                         </select>
                     </label>
-                    {saved && <p className="success">Saved!</p>}
-                    <button className="btn">Save preferences</button>
+                    {saved && <p className="success">{t("acc.saved")}</p>}
+                    <button className="btn">{t("acc.saveprefs")}</button>
                 </form>
             }
         </section>
