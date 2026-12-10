@@ -43,4 +43,12 @@ router.patch("/:id",needadmin,async (req,res) => {
 });
 
 
+// messages: delete a message (admin)
+router.delete("/:id",needadmin,async (req,res) => {
+    const [result] = await pool.query("DELETE FROM contact_messages WHERE id = ?",[req.params.id]);
+    if (!result.affectedRows) return res.status(404).json({error: "Message not found."});
+    res.json({message: "Message deleted."});
+});
+
+
 export default router;

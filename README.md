@@ -118,7 +118,7 @@ All routes start with `http://localhost:5000/api`. The full list with every rout
 | Reservations | `GET /reservations/availability` · `POST /reservations` · `GET /reservations` · `GET /reservations/:id` · `PUT /reservations/:id` · `PATCH /reservations/:id/cancel` · `PATCH /reservations/:id/status` |
 | Events | `GET /events` · `POST /events` · `PUT /events/:id` · `DELETE /events/:id` |
 | Users | `GET /users` · `GET /users/:id` · `PUT /users/:id` · `DELETE /users/:id` · `PATCH /users/:id/role` |
-| Reviews, messages | `GET/POST /reviews` · `DELETE /reviews/:id` · `POST /messages` · `GET /messages` · `PATCH /messages/:id` |
+| Reviews, messages | `GET/POST /reviews` · `DELETE /reviews/:id` · `POST /messages` · `GET /messages` · `PATCH /messages/:id` · `DELETE /messages/:id` |
 | Shop info | `GET /cafe/info` · `GET /cafe/hours` · `GET /cafe/categories` |
 | Dashboard | `GET /admin/stats` |
 
@@ -141,7 +141,8 @@ The two React websites no longer save data in the browser. Every page now reads 
 | **Book a table** | `GET /reservations/availability` shows free tables per time, `POST /reservations` books |
 | **Events** | `GET /events`, `POST /reservations` |
 | **My account** | `GET /orders`, `GET /reservations`, cancel or change a booking, save preferences with `PUT /users/:id` |
-| **Contact** | `POST /messages` |
+| **Contact** | `POST /messages` saves the customer's message |
+| **Admin → Messages** | `GET /messages` lists them newest first with an unread badge in the sidebar, `PATCH /messages/:id` marks read or unread, `DELETE /messages/:id` deletes, and Reply opens your email app |
 | **Admin** | Loads menu, orders, bookings, customers and reviews from the API, and every button (add/edit/delete item, sold out, special, order status, approve booking, role, delete) calls it. New orders and bookings appear every 15 seconds |
 
 Only the cart stays in the browser until the order is placed. The API address is set in `client/src/js/api.js` and `admin/src/js/api.js` (default `http://localhost:5000/api`, or set `VITE_API_URL`).

@@ -49,3 +49,11 @@ tr.details td { background: #FBF7F1; }
 .stars { color: var(--caramel); letter-spacing: 2px; }
 .stars em { color: #E3D6C6; font-style: normal; }
 .reviewfoot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+
+/* messages page */
+.messagelist { display: flex; flex-direction: column; gap: 14px; max-width: 820px; }
+.message { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid transparent; }
+.message.unread { border-left-color: var(--caramel-dark); }
+.message.unread strong { font-weight: 800; }
+.messagetext { white-space: pre-wrap; }
+.messageactions { display: flex; gap: 14px; flex-wrap: wrap; }

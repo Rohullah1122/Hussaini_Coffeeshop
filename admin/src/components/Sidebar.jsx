@@ -9,14 +9,15 @@ const ALlinks = [
     ["/orders","Orders","M6 6h15l-1.5 9h-12zM6 6 5 3H2"],
     ["/reservations","Reservations","M4 5h16v16H4zM4 9h16M9 3v4M15 3v4"],
     ["/customers","Customers","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"],
-    ["/reviews","Reviews","m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"]
+    ["/reviews","Reviews","m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"],
+    ["/messages","Messages","M3 5h18v14H3zM3 5l9 7 9-7"]
 ];
 
 
-const Sidebar = ({admin,logout,refresh,pendingorders,pendingbookings}) => {
+const Sidebar = ({admin,logout,refresh,pendingorders,pendingbookings,unreadmessages}) => {
     const [open,setopen] = useState(false);
 
-    const badges = {"/orders": pendingorders,"/reservations": pendingbookings};
+    const badges = {"/orders": pendingorders,"/reservations": pendingbookings,"/messages": unreadmessages};
 
 
     return (

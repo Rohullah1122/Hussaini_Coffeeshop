@@ -11,6 +11,7 @@ import Orders from "./layouts/Orders.jsx";
 import Reservations from "./layouts/Reservations.jsx";
 import Customers from "./layouts/Customers.jsx";
 import Reviews from "./layouts/Reviews.jsx";
+import Messages from "./layouts/Messages.jsx";
 
 
 // MySQL sends times as "14:30:00", the pages use "14:30"
@@ -25,6 +26,7 @@ const App = () => {
     const [ALreservations,setALreservations] = useState([]);
     const [ALusers,setALusers] = useState([]);
     const [ALreviews,setALreviews] = useState([]);
+    const [ALmessages,setALmessages] = useState([]);
     const [problem,setproblem] = useState("");
 
 
@@ -41,26 +43,28 @@ const App = () => {
     // loads everything from the database (needs the admin token)
     const loadall = async () => {
         try {
-            const [menu,orders,bookings,users,reviews] = await Promise.all([
-                api("/menu"),api("/orders"),api("/reservations"),api("/users"),api("/reviews")
+            const [menu,orders,bookings,users,reviews,messages] = await Promise.all([
+                api("/menu"),api("/orders"),api("/reservations"),api("/users"),api("/reviews"),api("/messages")
             ]);
             setALmenu(menu);
             setALorders(orders);
             setALreservations(bookings.map(fixbooking));
             setALusers(users);
             setALreviews(reviews);
+            setALmessages(messages);
         } catch (err) {
             setproblem(err.message);
         }
     };
 
-    // after login: load the data, then check for new orders and bookings every 15 seconds
+    // after login: load the data, then check for new orders, bookings and messages every 15 seconds
     useEffect(() => {
         if (!admin) return;
         loadall();
         const timer = setInterval(() => {
             api("/orders").then(setALorders).catch(() => {});
             api("/reservations").then((ALrows) => setALreservations(ALrows.map(fixbooking))).catch(() => {});
+            api("/messages").then(setALmessages).catch(() => {});
         },15000);
         return () => clearInterval(timer);
     },[admin]);
@@ -153,6 +157,18 @@ const App = () => {
         setALreviews(ALreviews.filter((r) => r.id !== id));
     });
 
+    /* contact messages */
+
+    const markread = (id,is_read) => run(async () => {
+        const saved = await api(`/messages/${id}`,"PATCH",{is_read});
+        setALmessages((ALold) => ALold.map((m) => (m.id === id ? saved : m)));
+    });
+
+    const deletemessage = (id) => run(async () => {
+        await api(`/messages/${id}`,"DELETE");
+        setALmessages((ALold) => ALold.filter((m) => m.id !== id));
+    });
+
 
     if (!ready) return <p className="muted">Loading...</p>;
 
@@ -163,7 +179,7 @@ const App = () => {
 
             <Route element={
                 <ProtectedRoute admin={admin}>
-                    <Layout admin={admin} logout={logout} refresh={loadall} problem={problem} ALorders={ALorders} ALreservations={ALreservations} />
+                    <Layout admin={admin} logout={logout} refresh={loadall} problem={problem} ALorders={ALorders} ALreservations={ALreservations} ALmessages={ALmessages} />
                 </ProtectedRoute>
             }>
                 <Route path="/" element={<Dashboard ALorders={ALorders} ALreservations={ALreservations} ALmenu={ALmenu} ALreviews={ALreviews} />} />
@@ -172,6 +188,7 @@ const App = () => {
                 <Route path="/reservations" element={<Reservations ALreservations={ALreservations} setbookingstatus={setbookingstatus} />} />
                 <Route path="/customers" element={<Customers ALusers={ALusers} ALorders={ALorders} setuserrole={setuserrole} deleteuser={deleteuser} />} />
                 <Route path="/reviews" element={<Reviews ALreviews={ALreviews} deletereview={deletereview} />} />
+                <Route path="/messages" element={<Messages ALmessages={ALmessages} markread={markread} deletemessage={deletemessage} />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
