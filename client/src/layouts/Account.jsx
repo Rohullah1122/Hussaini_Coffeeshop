@@ -1,12 +1,11 @@
 import {useState} from "react";
 import {Link,Navigate} from "react-router-dom";
-import ALevents from "../data/events.json";
 import cafe from "../data/cafe.json";
 import {money,prettydate,prettytime,steplabel,timeslots,today} from "../js/helpers.js";
 import "../styles/account.css";
 
 // edit a booking form
-const EditBooking = ({booking,ALreservations,updatereservation,close}) => {
+const EditBooking = ({booking,ALevents,changereservation,close}) => {
     const [form,setform] = useState({
         reservation_date: booking.reservation_date,
         reservation_time: booking.reservation_time,
@@ -15,11 +14,11 @@ const EditBooking = ({booking,ALreservations,updatereservation,close}) => {
     const [error,seterror] = useState("");
 
     const ALslots = timeslots(form.reservation_date);
-    const event = ALevents.find((e) => e.name === booking.event_type);
+    const event = ALevents.find((e) => e.id === booking.event_id);
 
 
     // save the changes to the booking, validating first
-    const save = (e) => {
+    const save = async (e) => {
         e.preventDefault();
         const guests = Number(form.guests);
         const min = event ? event.min_guests : 1;
@@ -29,21 +28,13 @@ const EditBooking = ({booking,ALreservations,updatereservation,close}) => {
         if (!ALslots.includes(form.reservation_time)) return seterror("Please pick a time when we're open.");
         if (guests < min || guests > max) return seterror("Guests must be between " + min + " and " + max + ".");
 
-        const ALothers = ALreservations.filter((r) => r.id !== booking.id && r.status !== "cancelled" && r.booking_type === booking.booking_type);
-        if (booking.booking_type === "table") {
-            const taken = ALothers.filter((r) => r.reservation_date === form.reservation_date && r.reservation_time === form.reservation_time).length;
-            if (taken >= cafe.tables) return seterror("Every table is booked at that time.");
-        } else if (ALothers.some((r) => r.reservation_date === form.reservation_date)) {
-            return seterror("The event room is already booked that day.");
+        // the server checks free tables and the event room again
+        try {
+            await changereservation(booking.id,{...form,guests});
+            close();
+        } catch (err) {
+            seterror(err.message);
         }
-// save the changes to the booking
-        updatereservation(booking.id,{
-            ...form,
-            guests,
-            status: "pending",
-            estimated_total: event ? guests * event.price_per_person : undefined
-        });
-        close();
     };
 
 //returning booking form with date, time and guests fields, and save/cancel buttons
@@ -64,26 +55,35 @@ const EditBooking = ({booking,ALreservations,updatereservation,close}) => {
 
 
 // account page with tabs for orders, bookings and preferences
-const Account = ({user,ALmenu,ALorders,ALreservations,cancelorder,updatereservation,updateuser,logout}) => {
+const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,changereservation,cancelreservation,updateuser,logout}) => {
     const [tab,settab] = useState("orders");
     const [editing,setediting] = useState(null);
-    const [prefs,setprefs] = useState(user ? user.preferences || {favorite: "",milk: "Regular milk"} : {});
+    const [prefs,setprefs] = useState(user ? {favorite: "",milk: "Regular milk",...user.preferences} : {});
     const [saved,setsaved] = useState(false);
+    const [problem,setproblem] = useState("");
 
 
     if (!user) return <Navigate to="/login" replace />;
 
 
-    const ALmyorders = ALorders.filter((o) => o.user_id === user.id).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
-    const ALmybookings = ALreservations.filter((r) => r.user_id === user.id || r.email === user.email)
+    // the server only sends this user's own orders and bookings
+    const ALmyorders = [...ALorders].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+    const ALmybookings = [...ALreservations]
         .sort((a,b) => (a.reservation_date + a.reservation_time).localeCompare(b.reservation_date + b.reservation_time));
 
-    const savepreferences = (e) => {
+    const savepreferences = async (e) => {
         e.preventDefault();
-        updateuser({preferences: prefs});
-        setsaved(true);
-        setTimeout(() => setsaved(false),2000);
+        try {
+            await updateuser({preferences: prefs});
+            setsaved(true);
+            setTimeout(() => setsaved(false),2000);
+        } catch (err) {
+            setproblem(err.message);
+        }
     };
+
+    // shows the server's message if cancelling didn't work
+    const tryit = (action) => action().catch((err) => setproblem(err.message));
 
 
     return (
@@ -96,6 +96,8 @@ const Account = ({user,ALmenu,ALorders,ALreservations,cancelorder,updatereservat
                 </div>
                 <button className="btn outline" onClick={logout}>Log out</button>
             </div>
+
+            {problem && <p className="error">{problem}</p>}
 
             <div className="tabs" role="tablist">
                 {[["orders","My orders (" + ALmyorders.length + ")"],["bookings","My reservations (" + ALmybookings.length + ")"],["preferences","Preferences"]].map(([key,label]) =>
@@ -118,7 +120,7 @@ const Account = ({user,ALmenu,ALorders,ALreservations,cancelorder,updatereservat
                                 <div className="rowside">
                                     <strong>{money(o.total)}</strong>
                                     <Link to={"/order/" + o.id} className="linkbtn">Track</Link>
-                                    {status === "pending" && <button className="linkbtn danger" onClick={() => cancelorder(o.id)}>Cancel</button>}
+                                    {status === "pending" && <button className="linkbtn danger" onClick={() => tryit(() => cancelorder(o.id))}>Cancel</button>}
                                 </div>
                             </article>
                         );
@@ -142,14 +144,14 @@ const Account = ({user,ALmenu,ALorders,ALreservations,cancelorder,updatereservat
                                     <h3>{r.booking_type === "event" ? r.event_type : "Table"} <span className={"status " + r.status}>{r.status}</span></h3>
                                     <p className="muted">{prettydate(r.reservation_date)} at {prettytime(r.reservation_time)} · {r.guests} guests{r.menu ? " · " + r.menu : ""}</p>
                                     {editing === r.id &&
-                                        <EditBooking booking={r} ALreservations={ALreservations} updatereservation={updatereservation} close={() => setediting(null)} />
+                                        <EditBooking booking={r} ALevents={ALevents} changereservation={changereservation} close={() => setediting(null)} />
                                     }
                                 </div>
                                 {!past && r.status !== "cancelled" && editing !== r.id &&
                                     <div className="rowside">
                                         {r.estimated_total && <strong>{money(r.estimated_total)}</strong>}
                                         <button className="linkbtn" onClick={() => setediting(r.id)}>Change</button>
-                                        <button className="linkbtn danger" onClick={() => updatereservation(r.id,{status: "cancelled"})}>Cancel</button>
+                                        <button className="linkbtn danger" onClick={() => tryit(() => cancelreservation(r.id))}>Cancel</button>
                                     </div>
                                 }
                             </article>

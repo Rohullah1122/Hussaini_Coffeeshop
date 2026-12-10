@@ -128,6 +128,26 @@ Every route was tested in **Postman** against the MySQL database: create, read, 
 
 ---
 
+# Course Project · Front end connected to the backend
+
+The two React websites no longer save data in the browser. Every page now reads and saves through the Express API, so everything is stored in MySQL:
+
+| Page | What it does with the API |
+|---|---|
+| **Login / Register** (both sites) | `POST /auth/login`, `POST /auth/register`. The JWT token is saved in the browser and sent with every request. `GET /auth/me` keeps you logged in after a refresh |
+| **Menu, home page** | `GET /menu` |
+| **Cart → checkout** | `POST /orders`. Only the item ids and quantities are sent; the server works out the prices and total |
+| **Order tracker** | `GET /orders/:id` every 10 seconds, so a status the admin changes shows up by itself |
+| **Book a table** | `GET /reservations/availability` shows free tables per time, `POST /reservations` books |
+| **Events** | `GET /events`, `POST /reservations` |
+| **My account** | `GET /orders`, `GET /reservations`, cancel or change a booking, save preferences with `PUT /users/:id` |
+| **Contact** | `POST /messages` |
+| **Admin** | Loads menu, orders, bookings, customers and reviews from the API, and every button (add/edit/delete item, sold out, special, order status, approve booking, role, delete) calls it. New orders and bookings appear every 15 seconds |
+
+Only the cart stays in the browser until the order is placed. The API address is set in `client/src/js/api.js` and `admin/src/js/api.js` (default `http://localhost:5000/api`, or set `VITE_API_URL`).
+
+---
+
 # How to run it
 
 You need **Node.js** and **MySQL 8**.
@@ -161,7 +181,7 @@ cd admin
 npm install
 npm run dev
 ```
-Open the address each terminal shows (for example http://localhost:5173).
+Keep the backend running, then open http://localhost:5173 for the customer website and http://localhost:5173/admin for the admin.
 
 **Demo logins:** `admin@hussainis.com` / `admin123` (admin) · `demo@hussainis.com` / `demo123` (customer)
 

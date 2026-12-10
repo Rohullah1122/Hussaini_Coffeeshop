@@ -1,14 +1,6 @@
 import {useEffect,useState} from "react";
 import {Routes,Route,Navigate} from "react-router-dom";
-import {loaddata,savedata,removedata,watchdata} from "./js/storage.js";
-import {seedorders,seedreservations,seedreviews} from "./js/helpers.js";
-
-import ALadmins from "./data/admins.json";
-// import seedmenu from "./data/menu.json";
-import jsonorders from "./data/orders.json";
-import jsonreservations from "./data/reservations.json";
-import seedusers from "./data/users.json";
-import jsonreviews from "./data/reviews.json";
+import {api,gettoken,settoken} from "./js/api.js";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
@@ -21,113 +13,148 @@ import Customers from "./layouts/Customers.jsx";
 import Reviews from "./layouts/Reviews.jsx";
 
 
+// MySQL sends times as "14:30:00", the pages use "14:30"
+const fixbooking = (r) => ({...r,reservation_time: String(r.reservation_time).slice(0,5)});
+
+
 const App = () => {
+    const [admin,setadmin] = useState(null);
+    const [ready,setready] = useState(!gettoken()); // false while the server checks a saved login
+    const [ALmenu,setALmenu] = useState([]);
+    const [ALorders,setALorders] = useState([]);
+    const [ALreservations,setALreservations] = useState([]);
+    const [ALusers,setALusers] = useState([]);
+    const [ALreviews,setALreviews] = useState([]);
+    const [problem,setproblem] = useState("");
 
 
-    const [admin,setadmin] = useState(() => loaddata("admin",null));
-       const [ALmenu,setALmenu] = useState([]);
-    const [ALorders,setALorders] = useState(() => loaddata("orders",seedorders(jsonorders)));
-    const [ALreservations,setALreservations] = useState(() => loaddata("reservations",seedreservations(jsonreservations)));
-    const [ALusers,setALusers] = useState(() => loaddata("users",seedusers));
-    const [ALreviews,setALreviews] = useState(() => loaddata("reviews",seedreviews(jsonreviews)));
+    // still logged in from last time? the server checks the token
+    useEffect(() => {
+        if (!gettoken()) return;
+        api("/auth/me")
+            .then((user) => user.role === "admin" ? setadmin(user) : settoken(null))
+            .catch(() => settoken(null))
+            .finally(() => setready(true));
+    },[]);
 
 
-    
-useEffect(() => {
-    fetch("http://localhost:5000/api/menu")
-        .then((res) => res.json())
-           .then((data) => {setALmenu(data); })
-        
-        .catch((err) => console.error("Error fetching menu:", err));
-
-
-        // console.log("ALmenu:", ALmenu.map((m) => m.name).join(", ") + "this is from server"); // Log the menu data to the console
-}, []);
-
-useEffect(() => {
-    console.log("ALmenu now:",ALmenu.map((m) => m.name).join(", "));
-},[ALmenu]);
-
-    useEffect(() => { savedata("menu",ALmenu); },[ALmenu]);
-    useEffect(() => { savedata("orders",ALorders); },[ALorders]);
-    useEffect(() => { savedata("reservations",ALreservations); },[ALreservations]);
-    useEffect(() => { savedata("users",ALusers); },[ALusers]);
-    useEffect(() => { savedata("reviews",ALreviews); },[ALreviews]);
-    useEffect(() => { admin ? savedata("admin",admin) : removedata("admin"); },[admin]);
-
-    // a customer ordered, booked or signed up on the website (another tab): show it here right away
-    useEffect(() => watchdata({
-        menu: setALmenu,
-        orders: setALorders,
-        reservations: setALreservations,
-        users: setALusers
-    }),[]);
-
-
-    /* ---------- login ---------- */
-
-    const login = (email,password) => {
-        const found = ALadmins.find((a) => a.email === email.trim().toLowerCase() && a.password === password);
-        if (!found) return "Wrong email or password.";
-        setadmin({id: found.id,full_name: found.full_name,email: found.email});
-        return null;
-    };
-
-    const logout = () => setadmin(null);
-
-
-    /* ---------- menu ---------- */
-
-       const savemenuitem = async (item) => {
-        if (item.id) {
-            // editing: the id goes in the URL
-            const res = await fetch(`http://localhost:5000/api/menu/${item.id}`,{
-                method: "PUT",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(item)
-            });
-            const saved = await res.json();
-            setALmenu(ALmenu.map((m) => (m.id === saved.id ? saved : m)));
-        } else {
-            // new item: no id yet, the database makes one
-            const res = await fetch("http://localhost:5000/api/menu",{
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(item)
-            });
-            const saved = await res.json();
-            setALmenu([...ALmenu,saved]);
+    // loads everything from the database (needs the admin token)
+    const loadall = async () => {
+        try {
+            const [menu,orders,bookings,users,reviews] = await Promise.all([
+                api("/menu"),api("/orders"),api("/reservations"),api("/users"),api("/reviews")
+            ]);
+            setALmenu(menu);
+            setALorders(orders);
+            setALreservations(bookings.map(fixbooking));
+            setALusers(users);
+            setALreviews(reviews);
+        } catch (err) {
+            setproblem(err.message);
         }
     };
-    const deletemenuitem = (id) => setALmenu(ALmenu.filter((m) => m.id !== id));
 
-    const toggleavailable = (id) => setALmenu(ALmenu.map((m) => (m.id === id ? {...m,is_available: !m.is_available} : m)));
-
-    // only one item can be today's special
-    const setspecial = (id) => setALmenu(ALmenu.map((m) => ({...m,is_special: m.id === id ? !m.is_special : false})));
-
-
-    /* ---------- orders, bookings, users, reviews ---------- */
-
-    const setorderstatus = (id,status) => setALorders(ALorders.map((o) => (o.id === id ? {...o,status} : o)));
-
-    const setbookingstatus = (id,status) => setALreservations(ALreservations.map((r) => (r.id === id ? {...r,status} : r)));
-
-    const setuserrole = (id,role) => setALusers(ALusers.map((u) => (u.id === id ? {...u,role} : u)));
-
-    const deleteuser = (id) => setALusers(ALusers.filter((u) => u.id !== id));
-
-    const deletereview = (id) => setALreviews(ALreviews.filter((r) => r.id !== id));
+    // after login: load the data, then check for new orders and bookings every 15 seconds
+    useEffect(() => {
+        if (!admin) return;
+        loadall();
+        const timer = setInterval(() => {
+            api("/orders").then(setALorders).catch(() => {});
+            api("/reservations").then((ALrows) => setALreservations(ALrows.map(fixbooking))).catch(() => {});
+        },15000);
+        return () => clearInterval(timer);
+    },[admin]);
 
 
-    // puts the sample data back (useful before recording the demo video)
-    const resetdemo = () => {
-        setALmenu(seedmenu);
-        setALorders(seedorders(jsonorders));
-        setALreservations(seedreservations(jsonreservations));
-        setALusers(seedusers);
-        setALreviews(seedreviews(jsonreviews));
+    // runs a change on the server and shows its error message if it fails
+    const run = async (action) => {
+        try {
+            setproblem("");
+            await action();
+        } catch (err) {
+            setproblem(err.message);
+        }
     };
+
+
+    /* login: same route as customers, but only admins get in */
+
+    const login = async (email,password) => {
+        try {
+            const data = await api("/auth/login","POST",{email,password});
+            if (data.user.role !== "admin") return "This account isn't an admin.";
+            settoken(data.token);
+            setadmin(data.user);
+            return null;
+        } catch (err) {
+            return err.message;
+        }
+    };
+
+    const logout = () => {
+        settoken(null);
+        setadmin(null);
+    };
+
+
+    /* menu */
+
+    const savemenuitem = (item) => run(async () => {
+        if (item.id) {
+            // editing: the id goes in the URL
+            const saved = await api(`/menu/${item.id}`,"PUT",item);
+            // making it the special can change another item too, so load the menu again
+            setALmenu(item.is_special ? await api("/menu") : ALmenu.map((m) => (m.id === saved.id ? saved : m)));
+        } else {
+            // new item: no id yet, the database makes one
+            const saved = await api("/menu","POST",item);
+            setALmenu(item.is_special ? await api("/menu") : [...ALmenu,saved]);
+        }
+    });
+
+    const deletemenuitem = (id) => run(async () => {
+        await api(`/menu/${id}`,"DELETE");
+        setALmenu(ALmenu.filter((m) => m.id !== id));
+    });
+
+    const toggleavailable = (id) => run(async () => {
+        const saved = await api(`/menu/${id}/available`,"PATCH");
+        setALmenu(ALmenu.map((m) => (m.id === id ? saved : m)));
+    });
+
+    // only one item can be today's special, the server sends the whole menu back
+    const setspecial = (id) => run(async () => setALmenu(await api(`/menu/${id}/special`,"PATCH")));
+
+
+    /* orders, bookings, users, reviews */
+
+    const setorderstatus = (id,status) => run(async () => {
+        const saved = await api(`/orders/${id}/status`,"PATCH",{status});
+        setALorders(ALorders.map((o) => (o.id === id ? saved : o)));
+    });
+
+    const setbookingstatus = (id,status) => run(async () => {
+        const saved = fixbooking(await api(`/reservations/${id}/status`,"PATCH",{status}));
+        setALreservations(ALreservations.map((r) => (r.id === id ? saved : r)));
+    });
+
+    const setuserrole = (id,role) => run(async () => {
+        const saved = await api(`/users/${id}/role`,"PATCH",{role});
+        setALusers(ALusers.map((u) => (u.id === id ? {...u,...saved} : u)));
+    });
+
+    const deleteuser = (id) => run(async () => {
+        await api(`/users/${id}`,"DELETE");
+        setALusers(ALusers.filter((u) => u.id !== id));
+    });
+
+    const deletereview = (id) => run(async () => {
+        await api(`/reviews/${id}`,"DELETE");
+        setALreviews(ALreviews.filter((r) => r.id !== id));
+    });
+
+
+    if (!ready) return <p className="muted">Loading...</p>;
 
 
     return (
@@ -136,7 +163,7 @@ useEffect(() => {
 
             <Route element={
                 <ProtectedRoute admin={admin}>
-                    <Layout admin={admin} logout={logout} resetdemo={resetdemo} ALorders={ALorders} ALreservations={ALreservations} />
+                    <Layout admin={admin} logout={logout} refresh={loadall} problem={problem} ALorders={ALorders} ALreservations={ALreservations} />
                 </ProtectedRoute>
             }>
                 <Route path="/" element={<Dashboard ALorders={ALorders} ALreservations={ALreservations} ALmenu={ALmenu} ALreviews={ALreviews} />} />

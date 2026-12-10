@@ -59,15 +59,3 @@ export const prettytime = (time) => {
     return (h % 12 || 12) + ":" + String(m).padStart(2,"0") + (h < 12 ? " AM" : " PM");
 };
 
-
-// the sample JSON uses "days_ago" / "in_days" so the data always looks fresh.
-// these turn them into real dates the first time the site opens (same as in the admin)
-export const seedorders = (ALorders) => ALorders.map(({days_ago,time,...o}) => {
-    if (o.created_at) return o;
-    return {...o,created_at: new Date(adddays(today(),-days_ago) + "T" + time + ":00").toISOString()};
-});
-
-export const seedreservations = (ALreservations) => ALreservations.map(({in_days,...r}) => {
-    if (r.reservation_date) return r;
-    return {...r,reservation_date: adddays(today(),in_days)};
-});

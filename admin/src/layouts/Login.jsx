@@ -14,12 +14,12 @@ const Login = ({admin,login}) => {
     if (admin) return <Navigate to="/" replace />;
 
 
-    const submit = (e) => {
+    const submit = async (e) => {
         e.preventDefault();
 
         if (!email.trim() || !password) return seterror("Please enter your email and password.");
 
-        const problem = login(email,password);
+        const problem = await login(email,password);
         if (problem) return seterror(problem);
 
         navigate("/");

@@ -1,17 +1,16 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
-import ALevents from "../data/events.json";
 import {adddays,hoursfor,money,prettydate,prettytime,timeslots,today} from "../js/helpers.js";
 import "../styles/reservation.css";
 
 
-const Events = ({user,ALreservations,addreservation}) => {
+const Events = ({user,ALevents,addreservation}) => {
     const [form,setform] = useState({
-        event_id: ALevents[0].id,
-        menu: ALevents[0].menus[0],
+        event_id: 0,
+        menu: "",
         reservation_date: adddays(today(),7),
         reservation_time: "",
-        guests: ALevents[0].min_guests,
+        guests: "",
         full_name: user ? user.full_name : "",
         email: user ? user.email : "",
         phone: user ? user.phone || "" : "",
@@ -19,8 +18,10 @@ const Events = ({user,ALreservations,addreservation}) => {
     });
     const [errors,seterrors] = useState({});
     const [booked,setbooked] = useState(null);
+    const [sending,setsending] = useState(false);
 
 
+    // the packages come from the server, so the first one is picked once they arrive
     const event = ALevents.find((e) => e.id === Number(form.event_id));
     const ALslots = timeslots(form.reservation_date);
     const mindate = adddays(today(),3);
@@ -29,21 +30,23 @@ const Events = ({user,ALreservations,addreservation}) => {
 
     const pickevent = (ev) => setform({...form,event_id: ev.id,menu: ev.menus[0],guests: ev.min_guests});
 
-    // the back room holds one event per day
-    const daytaken = (date) => ALreservations.some((r) => r.booking_type === "event" && r.status !== "cancelled" && r.reservation_date === date);
+    useEffect(() => {
+        if (!form.event_id && ALevents.length) pickevent(ALevents[0]);
+    },[ALevents]);
+
+    if (!event) return <section className="container section empty"><p className="muted">Loading events...</p></section>;
 
 
-    const book = (e) => {
+    const book = async (e) => {
         e.preventDefault();
 
         const ALerrors = {};
-        const guests = Number(form.guests);
+        const count = Number(form.guests);
 
         if (!form.reservation_date || form.reservation_date < mindate) ALerrors.reservation_date = "Events need at least 3 days' notice.";
         else if (!hoursfor(form.reservation_date)) ALerrors.reservation_date = "We're closed that day.";
-        else if (daytaken(form.reservation_date)) ALerrors.reservation_date = "The event room is already booked that day. Please pick another date.";
         if (!form.reservation_time) ALerrors.reservation_time = "Please pick a start time.";
-        if (!guests || guests < event.min_guests || guests > event.max_guests) ALerrors.guests = event.name + " is for " + event.min_guests + " to " + event.max_guests + " guests.";
+        if (!count || count < event.min_guests || count > event.max_guests) ALerrors.guests = event.name + " is for " + event.min_guests + " to " + event.max_guests + " guests.";
         if (form.full_name.trim().length < 2) ALerrors.full_name = "Please enter your name.";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) ALerrors.email = "Please enter a valid email.";
         if (!/^[0-9()+\-\s]{10,}$/.test(form.phone.trim())) ALerrors.phone = "Please enter a valid phone number.";
@@ -51,19 +54,25 @@ const Events = ({user,ALreservations,addreservation}) => {
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
 
-        setbooked(addreservation({
-            booking_type: "event",
-            event_type: event.name,
-            menu: form.menu,
-            estimated_total: guests * event.price_per_person,
-            full_name: form.full_name.trim(),
-            email: form.email.trim().toLowerCase(),
-            phone: form.phone.trim(),
-            reservation_date: form.reservation_date,
-            reservation_time: form.reservation_time,
-            guests,
-            notes: form.notes.trim()
-        }));
+        // the server checks the rules again (3 days' notice, one event per day) and works out the total
+        setsending(true);
+        try {
+            setbooked(await addreservation({
+                booking_type: "event",
+                event_id: event.id,
+                menu: form.menu,
+                full_name: form.full_name.trim(),
+                email: form.email.trim().toLowerCase(),
+                phone: form.phone.trim(),
+                reservation_date: form.reservation_date,
+                reservation_time: form.reservation_time,
+                guests: count,
+                notes: form.notes.trim()
+            }));
+        } catch (err) {
+            seterrors({reservation_date: err.message});
+        }
+        setsending(false);
     };
 
 
@@ -114,7 +123,6 @@ const Events = ({user,ALreservations,addreservation}) => {
                         <input type="date" min={mindate} max={adddays(today(),180)} value={form.reservation_date}
                             onChange={(e) => setform({...form,reservation_date: e.target.value,reservation_time: ""})} />
                         {errors.reservation_date && <span className="error">{errors.reservation_date}</span>}
-                        {!errors.reservation_date && daytaken(form.reservation_date) && <span className="error">Already booked that day.</span>}
                     </label>
 
                     <label className="field">Start time
@@ -161,7 +169,7 @@ const Events = ({user,ALreservations,addreservation}) => {
                     <strong>{money((Number(form.guests) || 0) * event.price_per_person)}</strong>
                 </div>
 
-                <button className="btn">Request event</button>
+                <button className="btn" disabled={sending}>{sending ? "Sending..." : "Request event"}</button>
             </form>
         </section>
     );

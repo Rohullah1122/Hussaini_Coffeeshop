@@ -6,7 +6,7 @@ import "./styles/index.css";
 import App from "./App.jsx";
 
 
-// the admin has to be opened through the customer site so both share the same storage
+// the admin is opened through the customer site at localhost:5173/admin
 if (window.location.port === "5174") {
     window.location.replace("http://localhost:5173" + window.location.pathname + window.location.search);
 }

@@ -16,7 +16,7 @@ const Register = ({user,register}) => {
     const set = (key) => (e) => setform({...form,[key]: e.target.value});
 
 
-    const submit = (e) => {
+    const submit = async (e) => {
         e.preventDefault();
 
         const ALerrors = {};
@@ -29,7 +29,7 @@ const Register = ({user,register}) => {
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
 
-        const problem = register({full_name: form.full_name.trim(),email: form.email,phone: form.phone.trim(),password: form.password});
+        const problem = await register({full_name: form.full_name.trim(),email: form.email,phone: form.phone.trim(),password: form.password});
         if (problem) return seterrors({email: problem});
 
         navigate("/account");

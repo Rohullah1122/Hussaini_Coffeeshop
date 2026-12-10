@@ -1,6 +1,6 @@
 import {useState} from "react";
 import cafe from "../data/cafe.json";
-import {loaddata,savedata} from "../js/storage.js";
+import {api} from "../js/api.js";
 import {prettytime} from "../js/helpers.js";
 import "../styles/mainpage.css";
 
@@ -14,7 +14,7 @@ const Contact = () => {
     const set = (key) => (e) => setform({...form,[key]: e.target.value});
 
 
-    const send = (e) => {
+    const send = async (e) => {
         e.preventDefault();
 
         const ALerrors = {};
@@ -25,8 +25,12 @@ const Contact = () => {
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
 
-        const ALmessages = loaddata("messages",[]);
-        savedata("messages",[...ALmessages,{...form,created_at: new Date().toISOString()}]);
+        // saved in the contact_messages table
+        try {
+            await api("/messages","POST",form);
+        } catch (err) {
+            return seterrors({message: err.message});
+        }
 
         setform({name: "",email: "",message: ""});
         setsent(true);

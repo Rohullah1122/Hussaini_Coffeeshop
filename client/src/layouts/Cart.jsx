@@ -18,6 +18,7 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
         notes: ""
     });
     const [errors,seterrors] = useState({});
+    const [sending,setsending] = useState(false);
 
 
     const subtotal = ALcart.reduce((sum,c) => sum + c.price * c.quantity,0);
@@ -29,7 +30,7 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
     const set = (key) => (e) => setform({...form,[key]: e.target.value});
 
 
-    const checkout = (e) => {
+    const checkout = async (e) => {
         e.preventDefault();
 
         const ALerrors = {};
@@ -40,15 +41,22 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
 
-        const id = placeorder({
-            customer_name: form.customer_name.trim(),
-            phone: form.phone.trim(),
-            order_type: form.order_type,
-            address: form.order_type === "delivery" ? form.address.trim() : null,
-            payment: form.payment,
-            notes: form.notes.trim()
-        });
-        navigate("/order/" + id);
+        // the server checks the items and works out the real total
+        setsending(true);
+        try {
+            const id = await placeorder({
+                customer_name: form.customer_name.trim(),
+                phone: form.phone.trim(),
+                order_type: form.order_type,
+                address: form.order_type === "delivery" ? form.address.trim() : null,
+                payment: form.payment,
+                notes: form.notes.trim()
+            });
+            navigate("/order/" + id);
+        } catch (err) {
+            seterrors({server: err.message});
+            setsending(false);
+        }
     };
 
 
@@ -125,7 +133,8 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
                         <p className="grand"><span>Total</span><span>{money(total)}</span></p>
                     </div>
 
-                    <button className="btn full">Place order · {money(total)}</button>
+                    {errors.server && <p className="error">{errors.server}</p>}
+                    <button className="btn full" disabled={sending}>{sending ? "Placing order..." : "Place order · " + money(total)}</button>
                     {!user && <p className="muted small">Ordering as a guest. <Link to="/login">Log in</Link> to see it in your account later.</p>}
                 </form>
             </div>

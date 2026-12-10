@@ -1,12 +1,26 @@
+import {useEffect,useState} from "react";
 import {Link,useParams} from "react-router-dom";
+import {api} from "../js/api.js";
 import {money,STEPS,steplabel} from "../js/helpers.js";
 import "../styles/cart.css";
 
 
-const OrderConfirm = ({ALorders}) => {
+const OrderConfirm = () => {
     const {id} = useParams();
-    const order = ALorders.find((o) => o.id === Number(id));
+    const [order,setorder] = useState(null);
+    const [missing,setmissing] = useState(false);
 
+
+    // load the order, then check again every 10 seconds so the status the admin changes shows up
+    useEffect(() => {
+        const load = () => api("/orders/" + id).then(setorder).catch(() => setmissing(true));
+        load();
+        const timer = setInterval(load,10000);
+        return () => clearInterval(timer);
+    },[id]);
+
+
+    if (!order && !missing) return <section className="container section empty"><p className="muted">Loading your order...</p></section>;
 
     if (!order) {
         return (

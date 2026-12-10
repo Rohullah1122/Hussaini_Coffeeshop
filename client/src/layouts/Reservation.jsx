@@ -1,11 +1,12 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import cafe from "../data/cafe.json";
+import {api} from "../js/api.js";
 import {adddays,hoursfor,prettydate,prettytime,timeslots,today} from "../js/helpers.js";
 import "../styles/reservation.css";
 
 
-const Reservation = ({user,ALreservations,addreservation}) => {
+const Reservation = ({user,addreservation}) => {
     const [form,setform] = useState({
         full_name: user ? user.full_name : "",
         email: user ? user.email : "",
@@ -17,26 +18,29 @@ const Reservation = ({user,ALreservations,addreservation}) => {
     });
     const [errors,seterrors] = useState({});
     const [booked,setbooked] = useState(null);
+    const [free,setfree] = useState({});
+    const [sending,setsending] = useState(false);
 
 
     const set = (key) => (e) => setform({...form,[key]: e.target.value});
 
 
-    // a slot is full when every table is already booked at that time
-    const tablesleft = (date,time) => {
-        const taken = ALreservations.filter((r) =>
-            r.booking_type === "table" && r.status !== "cancelled" && r.reservation_date === date && r.reservation_time === time
-        ).length;
-        return cafe.tables - taken;
-    };
-
+    // free tables for each time slot of the chosen day, e.g. {"09:00": 8,"09:30": 6}, asked from the server
+    const tablesleft = (time) => free[time] ?? cafe.tables;
 
     const now = new Date();
     const nowtime = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
     const ALslots = timeslots(form.reservation_date).filter((t) => form.reservation_date !== today() || t > nowtime);
 
+    useEffect(() => {
+        const ALtimes = timeslots(form.reservation_date);
+        Promise.all(ALtimes.map((t) => api(`/reservations/availability?date=${form.reservation_date}&time=${t}`)))
+            .then((ALrows) => setfree(Object.fromEntries(ALrows.map((r) => [r.time,r.tablesleft]))))
+            .catch(() => setfree({}));
+    },[form.reservation_date]);
 
-    const book = (e) => {
+
+    const book = async (e) => {
         e.preventDefault();
 
         const ALerrors = {};
@@ -49,29 +53,29 @@ const Reservation = ({user,ALreservations,addreservation}) => {
         else if (!hoursfor(form.reservation_date)) ALerrors.reservation_date = "We're closed that day.";
         if (!form.reservation_time) ALerrors.reservation_time = "Please pick a time.";
         else if (!ALslots.includes(form.reservation_time)) ALerrors.reservation_time = "That time is outside our opening hours.";
-        else if (tablesleft(form.reservation_date,form.reservation_time) < 1) ALerrors.reservation_time = "Sorry, every table is booked at that time. Please pick another time.";
+        else if (tablesleft(form.reservation_time) < 1) ALerrors.reservation_time = "Sorry, every table is booked at that time. Please pick another time.";
         if (!guests || guests < 1 || guests > cafe.max_table_guests) ALerrors.guests = "Tables are for 1 to " + cafe.max_table_guests + " guests. For bigger groups, book an event.";
-
-        const doublebooked = ALreservations.some((r) =>
-            r.status !== "cancelled" && r.email.toLowerCase() === form.email.trim().toLowerCase() &&
-            r.reservation_date === form.reservation_date && r.reservation_time === form.reservation_time
-        );
-        if (doublebooked) ALerrors.reservation_time = "You already have a booking at this date and time.";
 
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
 
-        setbooked(addreservation({
-            booking_type: "table",
-            event_type: null,
-            full_name: form.full_name.trim(),
-            email: form.email.trim().toLowerCase(),
-            phone: form.phone.trim(),
-            reservation_date: form.reservation_date,
-            reservation_time: form.reservation_time,
-            guests,
-            notes: form.notes.trim()
-        }));
+        // the server checks the rules again (open hours, free tables, double booking)
+        setsending(true);
+        try {
+            setbooked(await addreservation({
+                booking_type: "table",
+                full_name: form.full_name.trim(),
+                email: form.email.trim().toLowerCase(),
+                phone: form.phone.trim(),
+                reservation_date: form.reservation_date,
+                reservation_time: form.reservation_time,
+                guests,
+                notes: form.notes.trim()
+            }));
+        } catch (err) {
+            seterrors({reservation_time: err.message});
+        }
+        setsending(false);
     };
 
 
@@ -123,7 +127,7 @@ const Reservation = ({user,ALreservations,addreservation}) => {
                     {ALslots.length === 0 && <p className="muted">No times left on this day. Please pick another date.</p>}
                     <div className="slotgrid">
                         {ALslots.map((t) => {
-                            const left = tablesleft(form.reservation_date,t);
+                            const left = tablesleft(t);
                             return (
                                 <button type="button" key={t} disabled={left < 1}
                                     className={form.reservation_time === t ? "slot active" : "slot"}
@@ -157,7 +161,7 @@ const Reservation = ({user,ALreservations,addreservation}) => {
                     <textarea rows="2" value={form.notes} onChange={set("notes")} placeholder="Window seat, high chair, allergies..." />
                 </label>
 
-                <button className="btn">Request table</button>
+                <button className="btn" disabled={sending}>{sending ? "Sending..." : "Request table"}</button>
             </form>
         </section>
     );

@@ -1,12 +1,7 @@
 import {useEffect,useState} from "react";
 import {Routes,Route,Link,useLocation} from "react-router-dom";
-import {loaddata,savedata,removedata,watchdata} from "./js/storage.js";
-import {seedorders,seedreservations,today} from "./js/helpers.js";
-import cafe from "./data/cafe.json";
-import seedmenu from "./data/menu.json";
-import jsonorders from "./data/orders.json";
-import jsonreservations from "./data/reservations.json";
-import seedusers from "./data/users.json";
+import {loaddata,savedata} from "./js/storage.js";
+import {api,gettoken,settoken} from "./js/api.js";
 
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
@@ -24,37 +19,48 @@ import Register from "./layouts/Register.jsx";
 import Account from "./layouts/Account.jsx";
 
 
+// MySQL sends times as "14:30:00", the pages use "14:30"
+const fixbooking = (r) => ({...r,reservation_time: String(r.reservation_time).slice(0,5)});
+
+
 const App = () => {
-    const [user,setuser] = useState(() => loaddata("user",null));
-    const [ALusers,setALusers] = useState(() => loaddata("users",seedusers));
+    const [user,setuser] = useState(null);
     const [ALcart,setALcart] = useState(() => loaddata("cart",[]));
-    const [ALorders,setALorders] = useState(() => loaddata("orders",seedorders(jsonorders)));
-    const [ALreservations,setALreservations] = useState(() => loaddata("reservations",seedreservations(jsonreservations)));
-    const [ALmenu,setALmenu] = useState(() => loaddata("menu",seedmenu));
+    const [ALorders,setALorders] = useState([]);
+    const [ALreservations,setALreservations] = useState([]);
+    const [ALmenu,setALmenu] = useState([]);
+    const [ALevents,setALevents] = useState([]);
+    const [problem,setproblem] = useState("");
+    const [ready,setready] = useState(!gettoken()); // false while the server checks a saved login
 
     const location = useLocation();
 
 
-    // everything is saved in the browser whenever it changes
-    useEffect(() => { savedata("users",ALusers); },[ALusers]);
+    // the cart stays in the browser until the order is placed
     useEffect(() => { savedata("cart",ALcart); },[ALcart]);
-    useEffect(() => { savedata("orders",ALorders); },[ALorders]);
-    useEffect(() => { savedata("reservations",ALreservations); },[ALreservations]);
-    useEffect(() => { user ? savedata("user",user) : removedata("user"); },[user]);
 
-    // the admin (another tab) changed something: show it here too.
-    // the menu is only changed by the admin, so this site reads it but never saves it
-    useEffect(() => watchdata({
-        users: setALusers,
-        orders: setALorders,
-        reservations: setALreservations,
-        menu: setALmenu
-    }),[]);
+    // menu and event packages come from the database
+    useEffect(() => {
+        api("/menu").then(setALmenu).catch((err) => setproblem(err.message));
+        api("/events").then(setALevents).catch(() => {});
+
+        // still logged in from last time? ask the server who the token belongs to
+        if (gettoken()) {
+            api("/auth/me").then(setuser).catch(() => settoken(null)).finally(() => setready(true));
+        }
+    },[]);
+
+    // the logged-in user's orders and bookings, loaded again on every page so admin changes show up
+    useEffect(() => {
+        if (!user) return;
+        api("/orders").then(setALorders).catch(() => {});
+        api("/reservations").then((ALrows) => setALreservations(ALrows.map(fixbooking))).catch(() => {});
+    },[user,location.pathname]);
 
     useEffect(() => { window.scrollTo(0,0); },[location.pathname]);
 
 
-    /* cart  */
+    /* cart */
 
     const addtocart = (item) => {
         const found = ALcart.find((c) => c.id === item.id);
@@ -73,83 +79,75 @@ const App = () => {
     const removefromcart = (id) => setALcart(ALcart.filter((c) => c.id !== id));
 
 
-    /* orders */
+    /* orders: the server works out the prices and totals */
 
-    const placeorder = (details) => {
-        const subtotal = ALcart.reduce((sum,c) => sum + c.price * c.quantity,0);
-        const tax = subtotal * cafe.tax_rate;
-        const delivery_fee = details.order_type === "delivery" ? cafe.delivery_fee : 0;
-
-        const order = {
-            id: Math.max(1000,...ALorders.map((o) => o.id)) + 1,
-            user_id: user ? user.id : null,
+    const placeorder = async (details) => {
+        const order = await api("/orders","POST",{
             ...details,
-            items: ALcart.map((c) => ({menu_item_id: c.id,item_name: c.name,unit_price: c.price,quantity: c.quantity})),
-            subtotal: +subtotal.toFixed(2),
-            tax: +tax.toFixed(2),
-            delivery_fee,
-            total: +(subtotal + tax + delivery_fee).toFixed(2),
-            status: "pending",
-            created_at: new Date().toISOString()
-        };
-
-        setALorders([...ALorders,order]);
+            items: ALcart.map((c) => ({menu_item_id: c.id,quantity: c.quantity}))
+        });
+        setALorders([order,...ALorders]);
         setALcart([]);
         return order.id;
     };
 
-    const cancelorder = (id) => setALorders(ALorders.map((o) => (o.id === id ? {...o,status: "cancelled"} : o)));
+    const cancelorder = async (id) => {
+        const order = await api(`/orders/${id}/cancel`,"PATCH");
+        setALorders(ALorders.map((o) => (o.id === id ? order : o)));
+    };
 
 
     /* reservations and events */
 
-    const addreservation = (data) => {
-        const booking = {
-            id: Math.max(0,...ALreservations.map((r) => r.id)) + 1,
-            user_id: user ? user.id : null,
-            ...data,
-            status: "pending",
-            created_at: new Date().toISOString()
-        };
+    const addreservation = async (data) => {
+        const booking = fixbooking(await api("/reservations","POST",data));
         setALreservations([...ALreservations,booking]);
         return booking;
     };
 
-    const updatereservation = (id,changes) =>
-        setALreservations(ALreservations.map((r) => (r.id === id ? {...r,...changes} : r)));
-
-
-    /* accounts */
-
-    const login = (email,password) => {
-        const found = ALusers.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
-        if (!found) return "Wrong email or password.";
-        setuser(found);
-        return null;
+    const changereservation = async (id,changes) => {
+        const booking = fixbooking(await api(`/reservations/${id}`,"PUT",changes));
+        setALreservations(ALreservations.map((r) => (r.id === id ? booking : r)));
     };
 
-    const register = (data) => {
-        if (ALusers.some((u) => u.email.toLowerCase() === data.email.trim().toLowerCase())) return "An account with this email already exists.";
-        const newuser = {
-            id: Math.max(0,...ALusers.map((u) => u.id)) + 1,
-            ...data,
-            email: data.email.trim().toLowerCase(),
-            role: "customer",
-            joined: today(),
-            preferences: {favorite: "",milk: "Regular milk"}
-        };
-        setALusers([...ALusers,newuser]);
-        setuser(newuser);
-        return null;
+    const cancelreservation = async (id) => {
+        const booking = fixbooking(await api(`/reservations/${id}/cancel`,"PATCH"));
+        setALreservations(ALreservations.map((r) => (r.id === id ? booking : r)));
     };
 
-    const updateuser = (changes) => {
-        const updated = {...user,...changes};
-        setuser(updated);
-        setALusers(ALusers.map((u) => (u.id === updated.id ? updated : u)));
+
+    /* accounts: return an error message, or null when it worked */
+
+    const login = async (email,password) => {
+        try {
+            const data = await api("/auth/login","POST",{email,password});
+            settoken(data.token);
+            setuser(data.user);
+            return null;
+        } catch (err) {
+            return err.message;
+        }
     };
 
-    const logout = () => setuser(null);
+    const register = async (data) => {
+        try {
+            const res = await api("/auth/register","POST",data);
+            settoken(res.token);
+            setuser(res.user);
+            return null;
+        } catch (err) {
+            return err.message;
+        }
+    };
+
+    const updateuser = async (changes) => setuser(await api(`/users/${user.id}`,"PUT",changes));
+
+    const logout = () => {
+        settoken(null);
+        setuser(null);
+        setALorders([]);
+        setALreservations([]);
+    };
 
 
     const cartcount = ALcart.reduce((sum,c) => sum + c.quantity,0);
@@ -160,18 +158,19 @@ const App = () => {
             <Navbar cartcount={cartcount} user={user} />
 
             <main className="page">
+                {problem && <p className="container error">{problem}</p>}
                 <Routes>
                     <Route path="/" element={<MainPage ALmenu={ALmenu} addtocart={addtocart} />} />
                     <Route path="/menu" element={<Menu ALmenu={ALmenu} addtocart={addtocart} ALcart={ALcart} />} />
                     <Route path="/cart" element={<Cart ALcart={ALcart} user={user} changeqty={changeqty} removefromcart={removefromcart} placeorder={placeorder} />} />
-                    <Route path="/order/:id" element={<OrderConfirm ALorders={ALorders} />} />
-                    <Route path="/reservation" element={<Reservation user={user} ALreservations={ALreservations} addreservation={addreservation} />} />
-                    <Route path="/events" element={<Events user={user} ALreservations={ALreservations} addreservation={addreservation} />} />
+                    <Route path="/order/:id" element={<OrderConfirm />} />
+                    <Route path="/reservation" element={<Reservation user={user} addreservation={addreservation} />} />
+                    <Route path="/events" element={<Events user={user} ALevents={ALevents} addreservation={addreservation} />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/login" element={<Login user={user} login={login} />} />
                     <Route path="/register" element={<Register user={user} register={register} />} />
-                    <Route path="/account" element={<Account user={user} ALmenu={ALmenu} ALorders={ALorders} ALreservations={ALreservations} cancelorder={cancelorder} updatereservation={updatereservation} updateuser={updateuser} logout={logout} />} />
+                    <Route path="/account" element={!ready ? <p className="container section muted">Loading...</p> : <Account user={user} ALmenu={ALmenu} ALevents={ALevents} ALorders={ALorders} ALreservations={ALreservations} cancelorder={cancelorder} changereservation={changereservation} cancelreservation={cancelreservation} updateuser={updateuser} logout={logout} />} />
                     <Route path="*" element={
                         <section className="container empty">
                             <h1>Page not found</h1>

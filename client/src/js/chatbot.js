@@ -33,6 +33,7 @@ const recommend = (user,ALorders,ALmenu) => {
 
     //recommend based on popularity
     const top = [...ALmenu].filter((m) => m.is_available).sort((a,b) => b.popularity - a.popularity)[0];
+    if (!top) return "The menu is still loading, ask me again in a second.";
     return "Based on popular orders, we recommend our " + top.name + " (" + money(top.price) + ").";
 };
 

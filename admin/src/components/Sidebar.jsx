@@ -13,9 +13,8 @@ const ALlinks = [
 ];
 
 
-const Sidebar = ({admin,logout,resetdemo,pendingorders,pendingbookings}) => {
+const Sidebar = ({admin,logout,refresh,pendingorders,pendingbookings}) => {
     const [open,setopen] = useState(false);
-    const [sure,setsure] = useState(false);
 
     const badges = {"/orders": pendingorders,"/reservations": pendingbookings};
 
@@ -45,14 +44,8 @@ const Sidebar = ({admin,logout,resetdemo,pendingorders,pendingbookings}) => {
 
             <div className={open ? "sidebottom open" : "sidebottom"}>
                 <p className="who">{admin.full_name}<span>{admin.email}</span></p>
-                {sure ?
-                    <div className="sure">
-                        <button className="btn small danger" onClick={() => { resetdemo(); setsure(false); }}>Yes, reset</button>
-                        <button className="btn small ghost" onClick={() => setsure(false)}>Cancel</button>
-                    </div>
-                    :
-                    <button className="btn small ghost" onClick={() => setsure(true)}>Reset demo data</button>
-                }
+                {/* loads everything from the database again */}
+                <button className="btn small ghost" onClick={refresh}>Refresh data</button>
                 <button className="btn small ghost" onClick={logout}>Log out</button>
             </div>
         </aside>

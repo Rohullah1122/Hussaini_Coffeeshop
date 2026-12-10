@@ -42,7 +42,7 @@ const Customers = ({ALusers,ALorders,setuserrole,deleteuser}) => {
                                 <tr key={u.id}>
                                     <td><strong>{u.full_name}</strong><span className="sub">{u.email}</span></td>
                                     <td>{u.phone || "—"}</td>
-                                    <td>{u.joined}</td>
+                                    <td>{String(u.created_at).slice(0,10)}</td>
                                     <td>{s.orders}</td>
                                     <td>{money(s.spent)}</td>
                                     <td>
