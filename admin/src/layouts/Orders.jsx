@@ -46,7 +46,7 @@ const Orders = ({ALorders,setorderstatus}) => {
             <div className="panel tablewrap">
                 <table>
                     <thead>
-                        <tr><th>#</th><th>Customer</th><th>Items</th><th>Type</th><th>Placed</th><th>Total</th><th>Status</th><th></th></tr>
+                        <tr><th>#</th><th>Customer</th><th>Items</th><th>Type</th><th>Placed</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr>
                     </thead>
                     <tbody>
                         {ALshown.map((o) =>
@@ -65,6 +65,14 @@ const Orders = ({ALorders,setorderstatus}) => {
                                     <td>{prettydatetime(o.created_at)}</td>
                                     <td>{money(o.total)}</td>
                                     <td>
+                                        {/* "Paid online · Visa •••• 4242" or "Pay at pickup" */}
+                                        {o.payment.startsWith("Paid online") || o.payment.startsWith("Pay online") ?
+                                            <span className="paybadge online">Paid online<span className="sub">{o.payment.split("·")[1] || ""}</span></span>
+                                            :
+                                            <span className="paybadge pickup">Pay at pickup</span>
+                                        }
+                                    </td>
+                                    <td>
                                         <select className={"statusselect " + o.status} value={o.status} onChange={(e) => setorderstatus(o.id,e.target.value)} aria-label={"Status of order " + o.id}>
                                             {ORDERSTATUS.map((s) => <option key={s} value={s}>{s}</option>)}
                                         </select>
@@ -75,7 +83,7 @@ const Orders = ({ALorders,setorderstatus}) => {
                                 </tr>
                                 {openid === o.id &&
                                     <tr className="details">
-                                        <td colSpan="8">
+                                        <td colSpan="9">
                                             <div className="detailbox">
                                                 <ul>
                                                     {o.items.map((i) => <li key={i.menu_item_id}>{i.quantity} × {i.item_name} <span>{money(i.unit_price * i.quantity)}</span></li>)}

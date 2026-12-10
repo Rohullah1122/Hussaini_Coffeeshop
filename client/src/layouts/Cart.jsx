@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import CartItem from "../components/CartItem.jsx";
+import CardPayment from "../components/CardPayment.jsx";
 import cafe from "../data/cafe.json";
 import {money} from "../js/helpers.js";
 import {uselang} from "../js/lang.jsx";
@@ -21,6 +22,7 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
     });
     const [errors,seterrors] = useState({});
     const [sending,setsending] = useState(false);
+    const [carding,setcarding] = useState(false); // the card payment screen is open
 
 
     const subtotal = ALcart.reduce((sum,c) => sum + c.price * c.quantity,0);
@@ -43,7 +45,19 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
         seterrors(ALerrors);
         if (Object.keys(ALerrors).length) return;
 
-        // the server checks the items and works out the real total
+        // paying online: open the card screen first, it places the order after the card is checked
+        if (form.payment === "Pay online (simulated)") return setcarding(true);
+
+        try {
+            await send(form.payment);
+        } catch (err) {
+            seterrors({server: err.message});
+        }
+    };
+
+
+    // places the order. the server checks the items and works out the real total
+    const send = async (payment) => {
         setsending(true);
         try {
             const id = await placeorder({
@@ -51,13 +65,13 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
                 phone: form.phone.trim(),
                 order_type: form.order_type,
                 address: form.order_type === "delivery" ? form.address.trim() : null,
-                payment: form.payment,
+                payment,
                 notes: form.notes.trim()
             });
             navigate("/order/" + id);
         } catch (err) {
-            seterrors({server: err.message});
             setsending(false);
+            throw err;
         }
     };
 
@@ -141,6 +155,9 @@ const Cart = ({ALcart,user,changeqty,removefromcart,placeorder}) => {
                     {!user && <p className="muted small">{t("cart.guest")} <Link to="/login">{t("nav.login")}</Link> {t("cart.guest2")}</p>}
                 </form>
             </div>
+
+            {/* outside the checkout form, because a form can't be inside another form */}
+            {carding && <CardPayment total={money(total)} pay={send} close={() => setcarding(false)} />}
         </section>
     );
 };

@@ -60,3 +60,9 @@ tr.details td { background: #FBF7F1; }
 
 /* customer's order note, highlighted so the kitchen sees it */
 .ordernote { display: block; margin-top: 4px; padding: 3px 8px; border-radius: 6px; background: #FBEBC9; color: #7A5200; font-size: 12px; font-weight: 700; }
+
+/* payment column on the orders page */
+.paybadge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.paybadge.online { background: #E3EEDF; color: #2F5130; }
+.paybadge.pickup { background: #FBEBC9; color: #7A5200; }
+.paybadge .sub { display: block; font-weight: 600; font-size: 11px; }

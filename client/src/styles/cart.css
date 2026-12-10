@@ -47,3 +47,13 @@
     .cartitem { grid-template-columns: 48px 1fr auto; }
     .cartitem .linetotal, .cartitem .linkbtn { grid-column: 2 / -1; text-align: left; }
 }
+
+/* card payment screen */
+.overlay { position: fixed; inset: 0; z-index: 40; background: rgba(43, 29, 20, 0.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.paymodal { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; }
+.paymodal h2 { margin-bottom: 4px; }
+.paymodal .formgrid { grid-template-columns: 1fr 1fr; }
+.cardnumber { position: relative; }
+.cardnumber input { width: 100%; letter-spacing: 1px; }
+.cardbrand { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--caramel-dark); }
+html[dir="rtl"] .cardbrand { right: auto; left: 12px; }

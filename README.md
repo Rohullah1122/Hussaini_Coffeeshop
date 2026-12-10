@@ -150,7 +150,10 @@ The two React websites no longer save data in the browser. Every page now reads 
 | **Admin → Messages** | `GET /messages` lists them newest first with an unread badge in the sidebar, `PATCH /messages/:id` marks read or unread, `DELETE /messages/:id` deletes, and Reply opens your email app |
 | **Admin** | Loads menu, orders, bookings, customers and reviews from the API, and every button (add/edit/delete item, sold out, special, order status, approve booking, role, delete) calls it. New orders and bookings appear every 15 seconds |
 
-**Payment** is simulated, as the project allows: the customer chooses "Pay at pickup" or "Pay online (simulated)" at checkout, and it's saved with the order. No real card is charged.
+**Payment** is simulated, as the project allows. At checkout the customer picks "Pay at pickup" or "Pay online (simulated)". Paying online opens a card screen (`client/src/components/CardPayment.jsx`) that checks the card with regex patterns before the order is placed:
+- card number: Visa `^4\d{12}(\d{3})?$`, Mastercard `^(5[1-5]\d{14}|2(22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720)\d{12})$`, Amex `^3[47]\d{13}$`, plus the Luhn check digit (catches a mistyped digit)
+- expiry `^(0[1-9]|1[0-2])\/(\d{2})$` and not in the past, CVV `^\d{3}$` (Amex `^\d{4}$`), name on card: letters only
+- the card number and CVV never leave the browser: only "Paid online · Visa •••• 4242" is saved with the order. Test card: `4242 4242 4242 4242`, any future date, any 3-digit CVV
 
 Only the cart stays in the browser until the order is placed. The API address is set in `client/src/js/api.js` and `admin/src/js/api.js` (default `http://localhost:5000/api`, or set `VITE_API_URL`).
 

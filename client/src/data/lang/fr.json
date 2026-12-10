@@ -265,5 +265,21 @@
     "chatq.Do you have gluten-free options?": "Avez-vous des options sans gluten?",
     "chatq.What do you recommend?": "Que recommandez-vous?",
     "chatq.What did I order last time?": "Qu'ai-je commandé la dernière fois?",
-    "menu.category": "Catégorie"
+    "menu.category": "Catégorie",
+    "card.eyebrow": "Paiement sécurisé",
+    "card.title": "Payer {total}",
+    "card.simulated": "Ceci est une démo : aucune carte n'est débitée et vos informations ne sont pas enregistrées.",
+    "card.name": "Nom sur la carte",
+    "card.number": "Numéro de carte",
+    "card.expiry": "Expiration (MM/AA)",
+    "card.cvv": "CVV",
+    "card.test": "Carte de test :",
+    "card.pay": "Payer {total}",
+    "card.paying": "Paiement en cours...",
+    "card.err.name": "Entrez le nom inscrit sur la carte.",
+    "card.err.number": "Entrez un numéro Visa, Mastercard ou Amex valide.",
+    "card.err.expiry": "Utilisez le format MM/AA.",
+    "card.err.expired": "Cette carte est expirée.",
+    "card.err.cvv": "Le CVV a 3 chiffres.",
+    "card.err.cvv4": "Le CVV Amex a 4 chiffres."
 }

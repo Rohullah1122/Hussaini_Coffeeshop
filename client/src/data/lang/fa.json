@@ -265,5 +265,21 @@
     "chatq.Do you have gluten-free options?": "گزینهٔ بدون گلوتن دارید؟",
     "chatq.What do you recommend?": "چه پیشنهادی دارید؟",
     "chatq.What did I order last time?": "دفعهٔ قبل چه سفارش دادم؟",
-    "menu.category": "دسته‌بندی"
+    "menu.category": "دسته‌بندی",
+    "card.eyebrow": "پرداخت امن",
+    "card.title": "پرداخت {total}",
+    "card.simulated": "این یک نسخهٔ نمایشی است: از کارت پولی کم نمی‌شود و اطلاعات کارت ذخیره نمی‌شود.",
+    "card.name": "نام روی کارت",
+    "card.number": "شمارهٔ کارت",
+    "card.expiry": "تاریخ انقضا (MM/YY)",
+    "card.cvv": "CVV",
+    "card.test": "کارت آزمایشی:",
+    "card.pay": "پرداخت {total}",
+    "card.paying": "در حال پرداخت...",
+    "card.err.name": "نام روی کارت را وارد کنید.",
+    "card.err.number": "یک شمارهٔ معتبر ویزا، مسترکارت یا امکس وارد کنید.",
+    "card.err.expiry": "به شکل MM/YY وارد کنید.",
+    "card.err.expired": "این کارت منقضی شده است.",
+    "card.err.cvv": "CVV سه رقم است.",
+    "card.err.cvv4": "CVV امکس چهار رقم است."
 }
