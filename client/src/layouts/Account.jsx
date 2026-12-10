@@ -54,13 +54,51 @@ const EditBooking = ({booking,ALevents,changereservation,close}) => {
 };
 
 
+// star rating and comment for a delivered order, saved in the reviews table
+const ReviewForm = ({addreview,done,close}) => {
+    const [rating,setrating] = useState(5);
+    const [comment,setcomment] = useState("");
+    const [error,seterror] = useState("");
+
+    const send = async (e) => {
+        e.preventDefault();
+        if (comment.trim().length < 5) return seterror("Please write a short comment.");
+        try {
+            await addreview(rating,comment.trim());
+            done();
+        } catch (err) {
+            seterror(err.message);
+        }
+    };
+
+    return (
+        <form className="reviewform" onSubmit={send} noValidate>
+            <div className="starpicker" role="radiogroup" aria-label="Rating">
+                {[1,2,3,4,5].map((n) =>
+                    <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={n + " stars"}
+                        className={n <= rating ? "star on" : "star"} onClick={() => setrating(n)}>★</button>
+                )}
+            </div>
+            <textarea rows="2" value={comment} onChange={(e) => setcomment(e.target.value)} placeholder="How was your order?" aria-label="Comment" />
+            <div className="buttons">
+                <button className="btn small">Send review</button>
+                <button type="button" className="btn small outline" onClick={close}>Cancel</button>
+            </div>
+            {error && <p className="error">{error}</p>}
+        </form>
+    );
+};
+
+
 // account page with tabs for orders, bookings and preferences
-const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,changereservation,cancelreservation,updateuser,logout}) => {
+const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,changereservation,cancelreservation,updateuser,addreview,logout}) => {
     const [tab,settab] = useState("orders");
     const [editing,setediting] = useState(null);
     const [prefs,setprefs] = useState(user ? {favorite: "",milk: "Regular milk",...user.preferences} : {});
     const [saved,setsaved] = useState(false);
     const [problem,setproblem] = useState("");
+    const [reviewing,setreviewing] = useState(null); // order id with the review form open
+    const [reviewed,setreviewed] = useState([]); // orders reviewed on this visit
 
 
     if (!user) return <Navigate to="/login" replace />;
@@ -116,11 +154,19 @@ const Account = ({user,ALmenu,ALevents,ALorders,ALreservations,cancelorder,chang
                                     <h3>Order #{o.id} <span className={"status " + status.replace(/ /g,"")}>{steplabel(status,o.order_type)}</span></h3>
                                     <p className="muted">{new Date(o.created_at).toLocaleString("en-CA",{dateStyle: "medium",timeStyle: "short"})} · {o.order_type}</p>
                                     <p>{o.items.map((i) => i.quantity + " × " + i.item_name).join(", ")}</p>
+                                    {reviewing === o.id &&
+                                        <ReviewForm addreview={addreview} close={() => setreviewing(null)}
+                                            done={() => { setreviewed([...reviewed,o.id]); setreviewing(null); }} />
+                                    }
+                                    {reviewed.includes(o.id) && <p className="success">Thanks for your review!</p>}
                                 </div>
                                 <div className="rowside">
                                     <strong>{money(o.total)}</strong>
                                     <Link to={"/order/" + o.id} className="linkbtn">Track</Link>
                                     {status === "pending" && <button className="linkbtn danger" onClick={() => tryit(() => cancelorder(o.id))}>Cancel</button>}
+                                    {status === "delivered" && reviewing !== o.id && !reviewed.includes(o.id) &&
+                                        <button className="linkbtn" onClick={() => setreviewing(o.id)}>Leave a review</button>
+                                    }
                                 </div>
                             </article>
                         );

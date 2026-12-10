@@ -141,9 +141,14 @@ The two React websites no longer save data in the browser. Every page now reads 
 | **Book a table** | `GET /reservations/availability` shows free tables per time, `POST /reservations` books |
 | **Events** | `GET /events`, `POST /reservations` |
 | **My account** | `GET /orders`, `GET /reservations`, cancel or change a booking, save preferences with `PUT /users/:id` |
+| **Reviews** | Under each delivered order in My Account, customers pick 1–5 stars and write a comment: `POST /reviews`. The admin's sentiment analysis and dashboard use these |
+| **AI assistant (chatbot)** | Answers from live data: today's special is whatever the admin marked, vegetarian, vegan and gluten-free answers list the matching items from the menu, and "what did I order last time?" uses the customer's orders from the API |
 | **Contact** | `POST /messages` saves the customer's message |
+| **Admin → Events** | Add, edit and delete event packages (name, price per person, guest range, menu choices): `POST/PUT/DELETE /events`. A package with bookings can't be deleted |
 | **Admin → Messages** | `GET /messages` lists them newest first with an unread badge in the sidebar, `PATCH /messages/:id` marks read or unread, `DELETE /messages/:id` deletes, and Reply opens your email app |
 | **Admin** | Loads menu, orders, bookings, customers and reviews from the API, and every button (add/edit/delete item, sold out, special, order status, approve booking, role, delete) calls it. New orders and bookings appear every 15 seconds |
+
+**Payment** is simulated, as the project allows: the customer chooses "Pay at pickup" or "Pay online (simulated)" at checkout, and it's saved with the order. No real card is charged.
 
 Only the cart stays in the browser until the order is placed. The API address is set in `client/src/js/api.js` and `admin/src/js/api.js` (default `http://localhost:5000/api`, or set `VITE_API_URL`).
 

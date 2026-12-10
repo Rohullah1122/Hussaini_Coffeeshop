@@ -20,3 +20,11 @@
 .editbooking .error { width: 100%; margin: 0; }
 
 .prefs { max-width: 480px; }
+
+/* review form under a delivered order */
+.reviewform { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-width: 420px; }
+.reviewform textarea { width: 100%; padding: 8px 10px; border: 1px solid #DCCBB8; border-radius: 10px; font: inherit; }
+.starpicker { display: flex; gap: 2px; }
+.star { background: none; border: 0; padding: 0 2px; font-size: 24px; line-height: 1; color: #DCCBB8; cursor: pointer; }
+.star.on { color: #C8892E; }
+.reviewform .error { margin: 0; }

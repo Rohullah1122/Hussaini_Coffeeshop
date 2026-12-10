@@ -57,3 +57,6 @@ tr.details td { background: #FBF7F1; }
 .message.unread strong { font-weight: 800; }
 .messagetext { white-space: pre-wrap; }
 .messageactions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* customer's order note, highlighted so the kitchen sees it */
+.ordernote { display: block; margin-top: 4px; padding: 3px 8px; border-radius: 6px; background: #FBEBC9; color: #7A5200; font-size: 12px; font-weight: 700; }

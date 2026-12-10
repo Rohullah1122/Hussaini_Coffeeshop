@@ -140,6 +140,9 @@ const App = () => {
         }
     };
 
+    // reviews go to the admin, where sentiment analysis sorts them
+    const addreview = (rating,comment) => api("/reviews","POST",{rating,comment});
+
     const updateuser = async (changes) => setuser(await api(`/users/${user.id}`,"PUT",changes));
 
     const logout = () => {
@@ -170,7 +173,7 @@ const App = () => {
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/login" element={<Login user={user} login={login} />} />
                     <Route path="/register" element={<Register user={user} register={register} />} />
-                    <Route path="/account" element={!ready ? <p className="container section muted">Loading...</p> : <Account user={user} ALmenu={ALmenu} ALevents={ALevents} ALorders={ALorders} ALreservations={ALreservations} cancelorder={cancelorder} changereservation={changereservation} cancelreservation={cancelreservation} updateuser={updateuser} logout={logout} />} />
+                    <Route path="/account" element={!ready ? <p className="container section muted">Loading...</p> : <Account user={user} ALmenu={ALmenu} ALevents={ALevents} ALorders={ALorders} ALreservations={ALreservations} cancelorder={cancelorder} changereservation={changereservation} cancelreservation={cancelreservation} updateuser={updateuser} addreview={addreview} logout={logout} />} />
                     <Route path="*" element={
                         <section className="container empty">
                             <h1>Page not found</h1>

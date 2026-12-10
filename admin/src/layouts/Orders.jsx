@@ -56,7 +56,11 @@ const Orders = ({ALorders,setorderstatus}) => {
                                         <button className="linkbtn" onClick={() => setopenid(openid === o.id ? null : o.id)} aria-expanded={openid === o.id}>#{o.id}</button>
                                     </td>
                                     <td>{o.customer_name}<span className="sub">{o.phone}</span></td>
-                                    <td>{o.items.reduce((s,i) => s + i.quantity,0)} items</td>
+                                    <td>
+                                        {o.items.reduce((s,i) => s + i.quantity,0)} items
+                                        {/* the customer's note (e.g. "no sugar") shows right away, so staff don't miss it */}
+                                        {o.notes && <span className="ordernote">Note: {o.notes}</span>}
+                                    </td>
                                     <td className="cap">{o.order_type}</td>
                                     <td>{prettydatetime(o.created_at)}</td>
                                     <td>{money(o.total)}</td>
@@ -79,7 +83,7 @@ const Orders = ({ALorders,setorderstatus}) => {
                                                 <div>
                                                     {o.address && <p><strong>Deliver to:</strong> {o.address}</p>}
                                                     <p><strong>Payment:</strong> {o.payment}</p>
-                                                    {o.notes && <p><strong>Notes:</strong> {o.notes}</p>}
+                                                    {o.notes && <p className="ordernote"><strong>Notes:</strong> {o.notes}</p>}
                                                     <p><strong>Subtotal</strong> {money(o.subtotal)} · <strong>GST</strong> {money(o.tax)}{o.delivery_fee > 0 && <> · <strong>Delivery</strong> {money(o.delivery_fee)}</>}</p>
                                                     <p>Status: <StatusBadge status={o.status} /></p>
                                                 </div>
