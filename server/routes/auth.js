@@ -45,6 +45,7 @@ router.post("/login",async (req,res) => {
     const [rows] = await pool.query("SELECT * FROM users WHERE email = ?",[email.trim().toLowerCase()]);
     const found = rows[0];
 
+    //if the email is not found or the password doesn't match, return wrong email or password 
     if (!found || !await bcrypt.compare(password,found.password_hash)) {
         return res.status(401).json({error: "Wrong email or password."});
     }
@@ -53,7 +54,7 @@ router.post("/login",async (req,res) => {
     res.json({token: maketoken(user),user});
 });
 
-
+//when refresh react reset useState and ask to login again and again this method is session managment upto 7Day because of our token expiry time
 // me: who is logged in (the React app calls this when it opens to restore the session)
 router.get("/me",needlogin,async (req,res) => {
     const [rows] = await pool.query(`SELECT ${USERFIELDS} FROM users WHERE id = ?`,[req.user.id]);

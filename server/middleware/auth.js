@@ -15,6 +15,7 @@ const readtoken = (req) => {
     const header = req.headers.authorization || "";
     if (!header.startsWith("Bearer ")) return null;
     try {
+        //remove the "Bearer " part
         return jwt.verify(header.slice(7),process.env.JWT_SECRET);
     } catch {
         return null;
@@ -22,7 +23,7 @@ const readtoken = (req) => {
 };
 
 
-// must be logged in (any role)
+// must be logged in (any role) no login no record of order and reservation with guest account
 export const needlogin = (req,res,next) => {
     const user = readtoken(req);
     if (!user) return res.status(401).json({error: "Please log in first."});

@@ -13,6 +13,7 @@ const STATUSES = ["pending","preparing","ready","delivered","cancelled"];
 // ALitems looks like [{menu_item_id: 3,quantity: 2}]
 const priceitems = async (ALitems) => {
     if (!Array.isArray(ALitems) || !ALitems.length) return {error: "Your cart is empty."};
+    // check that each item has a valid menu_item_id and quantity (1 to 50)
     if (!ALitems.every((i) => iswhole(i.menu_item_id) && iswhole(i.quantity) && Number(i.quantity) <= 50)) {
         return {error: "Each item needs a valid quantity (1 to 50)."};
     }
@@ -95,6 +96,8 @@ router.post("/",maybelogin,async (req,res) => {
         );
         orderid = result.insertId; // the new order number MySQL just made
 
+
+// savve items in order and shows how many are there without mysql
         await saveitems(conn,orderid,priced.ALlines);
         for (const l of priced.ALlines) {
             await conn.query("UPDATE menu_items SET popularity = popularity + ? WHERE id = ?",[l.quantity,l.menu_item_id]);
